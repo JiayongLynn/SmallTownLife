@@ -6,7 +6,119 @@ const jobs = [
 ];
 const shops = [['早餐摊', 8500, 3200], ['花店', 26000, 6100], ['海景咖啡馆', 68000, 11200]];
 const homes = [['老街小公寓', 260000], ['河畔两居室', 525000], ['山海小别墅', 1060000]];
-const stocks = [['海湾电力', 16, .05], ['晴海百货', 32, .10], ['星云科技', 65, .17]];
+// 前三只保留旧存档的顺序。每个行业都有两家公司，波动率是月度参数。
+const stocks = [
+  ['海湾电力',16,.05,'能源'],['晴海百货',32,.10,'消费'],['星云科技',65,.17,'科技'],
+  ['潮汐风能',42,.14,'能源'],['老街食品',11,.07,'消费'],['灯塔芯片',88,.22,'科技'],
+  ['远洋货运',28,.12,'航运'],['青港船厂',54,.18,'航运'],
+  ['海角民宿',19,.16,'文旅'],['环岛巴士',12,.09,'文旅'],
+  ['白帆药房',36,.06,'医药'],['春芽生物',73,.21,'医药']
+];
+const sessions=6;
+const bulletins=[
+  ['能源','热浪将至，电网准备迎峰','用电量创下新高','一场大雨让气温骤降',1],
+  ['消费','夜市传出延长营业的消息','摊主拿到了夜间许可','街坊投诉，夜市提前打烊',1],
+  ['科技','市里计划采购智能终端','采购清单正式公布','预算被砍，项目搁置',1],
+  ['航运','外贸商在码头抢订舱位','出口订单接连落地','客户撤单，空箱堆满码头',1],
+  ['文旅','海边音乐节有望重启','首批门票一抢而空','台风预警，演出取消',1],
+  ['医药','社区打算增设门诊','新诊所开始招标','门诊计划暂缓',1],
+  ['能源','海底电缆疑似老化','检修停机，供电受限','检测通过，全线恢复',-1],
+  ['消费','老街传出封路施工的消息','路口围挡，客流锐减','施工改在深夜，客流回暖',-1],
+  ['科技','新一批芯片可能延迟交付','关键零件断货','替代方案通过验收',-1],
+  ['航运','近海浓雾，港口或将限航','多艘货轮滞留外海','海雾散去，航道重开',-1],
+  ['文旅','海滩发现大片漂浮物','浴场暂停开放','海滩清理完毕，游客回流',-1],
+  ['医药','药品冷链运输遭遇故障','首批货物报废','备用冷库及时启用',-1],
+  ['能源','沿海工厂拟签长期供电合同','三家工厂签下长约','工厂改用自备电源',1],
+  ['消费','码头要发一批购物券','商店门口排起长队','消费券仅限外地使用',1],
+  ['科技','本地实验室传出技术突破','样机通过测试','测试数据被质疑',1],
+  ['航运','邻市打算把货运转到晴海港','新航线正式通航','竞争港口压价抢单',1],
+  ['文旅','热播剧组来晴海取景','游客涌入取景地','剧组临时转场',1],
+  ['医药','老年体检项目可能扩容','体检预约排到下月','试点人数大幅缩减',1],
+  ['能源','风暴逼近海上发电场','部分机组紧急停机','风暴转向，发电量回升',-1],
+  ['消费','新商场传出低价促销计划','本地店铺被迫降价','新商场延期营业',-1],
+  ['科技','工程师团队疑似集体离职','核心团队转投外地','公司宣布全员留任',-1],
+  ['航运','燃油涨价，船队准备削减航次','多条航线停运','港口发放燃油补贴',-1],
+  ['文旅','沿海公路疑似出现塌方','旅游大巴被迫绕行','临时便道提前贯通',-1],
+  ['医药','部分常用药面临降价','新价格压缩利润','采购量翻倍，薄利多销',-1]
+];
+function newShare([,price]){return {price,raw:price,qty:0,cost:0,history:[price]}}
+const sources=[['街坊耳语',.52],['晴海晚报',.68],['行业快讯',.84]];
+// 已公布的线索随进度存档，打开面板不会重抽。每月不重复同一条消息。
+function drawTip(seen){
+  const cue=pick(bulletins.map((_,i)=>i).filter(i=>!seen.includes(i)));
+  return {cue,source:pick([0,0,1,1,2])};
+}
+function newSession(last=-1){
+  return {round:0,...drawTip([last]),seen:[],streak:0,rewarded:false,realized:0};
+}
+const surprises=[
+  ['拿下大单',1],['获大股东增持',1],['宣布回购',1],['业绩超出预期',1],
+  ['遭大股东减持',-1],['曝出财务疑点',-1],['核心业务中断',-1],['业绩大幅下滑',-1]
+];
+function breakingNews(previous){
+  // 上轮出现个股异动后，部分资金会追涨杀跌，也可能反向交易。
+  if(previous?.target>=0&&!previous.follow&&Math.random()<.45){
+    const same=Math.random()<.5;
+    return {target:previous.target,follow:true,title:same?'惯性延续':'盘中反转',move:previous.move*(same ? .5 : -.65)};
+  }
+  const roll=Math.random();
+  if(roll<.10){
+    const [title,sign]=pick([['资金入场，全线抢筹',1],['恐慌抛售蔓延',-1]]);
+    return {target:-1,title,move:sign*(.04+Math.random()*.06)};
+  }
+  if(roll<.48){
+    const [title,sign]=pick(surprises);
+    return {target:Math.floor(Math.random()*stocks.length),title,move:sign*(.09+Math.random()*.11)};
+  }
+}
+function restoreMarket(life){
+  const shares=life.shares||[];
+  life.shares=stocks.map((stock,i)=>shares[i]||newShare(stock));
+  life.exchange??=newSession();
+}
+function quote(x,raw){
+  x.raw=clamp(raw,3,9999);
+  x.price=round(x.raw);
+  x.history.push(x.price);
+  if(x.history.length>24)x.history.shift();
+}
+function signal(cue){return bulletins[cue][4]}
+function nextQuote(i,guess=0){
+  const m=s.exchange;
+  if(s.ended||s.arrival||inOpening()||s.pending!==null||m.round>=sessions||
+    !Number.isInteger(i)||!stocks[i]||![-1,0,1].includes(guess))return false;
+  const [sector]=bulletins[m.cue];
+  const confirmed=Math.random()<sources[m.source][1];
+  const event=breakingNews(m.last?.event);
+  const shock=signal(m.cue)*(confirmed?1:-1)*(.05+.04*Math.random());
+  const before=holdings();
+  const marketMove=(Math.random()-.5)*.028+[0,.004,-.004][s.market];
+  // 同行业共享消息冲击，个股仍有各自的波动。
+  s.shares.forEach((x,j)=>{
+    const [,,risk,industry]=stocks[j];
+    const extra=event&&(event.target===-1||event.target===j) ? event.move : 0;
+    const move=marketMove+extra+(industry===sector?shock:0);
+    // 以元为最小报价，低价股也有独立的买卖盘压力，保留未取整的余量。
+    const raw=x.raw||x.price;
+    const pressure=(Math.random()-.5)*Math.max(1.6,raw*risk);
+    quote(x,raw*(1+move)+pressure);
+  });
+  m.round++;
+  m.last={cue:m.cue,confirmed,event,delta:holdings()-before};
+  if(guess){
+    const actual=Math.sign(change(s.shares[i]));
+    const hit=actual===guess;
+    if(actual)m.streak=hit?m.streak+1:0;
+    const reward=!m.rewarded&&m.streak>=3;
+    if(reward){stats(0,5);m.rewarded=true;log('stock','连续猜中三轮行情，心情 +5。','stock')}
+    m.last.prediction={i,guess,actual,reward};
+  }
+  m.seen.push(m.cue);
+  if(m.round<sessions)Object.assign(m,drawTip(m.seen));
+  s.peak=Math.max(s.peak,net());
+  return true;
+}
+
 const locals = [
  ['林小满','花店店员','在街角给你包了一束雏菊。'],['沈屿','摄影师','教你用旧相机拍海浪。'],
  ['许知夏','插画师','在速写本里画了一只橘猫。'],['陈树','厨师','让你尝了新研发的紫菜饭团。'],
@@ -25,7 +137,7 @@ const stamp = t=>date(t).year+'年'+date(t).month+'月';
 function newLife(name='林一'){
   return {ver:1,name,t:0,hp:90,mood:85,skill:5,cash:5000,ap:MAX_AP,apMax:MAX_AP,job:-1,raise:0,months:0,
     contacts:[],partner:-1,married:false,kids:[],due:0,shop:null,home:null,houseIndex:1,houseChange:0,
-    market:0,cycle:5,shares:stocks.map(([,price])=>({price,raw:price,qty:0,cost:0,history:[price]})),
+    market:0,cycle:5,shares:stocks.map(newShare),exchange:newSession(),
     log:[{t:0,i:'sprout',msg:'18 岁，我坐末班车到了晴海镇。'},
          {t:0,i:'wallet',msg:'租了间小屋，手里还有 '+money(5000)+'。'},
          {t:0,i:'star',msg:'楼下的便利店还在招人。',go:'work'}],
@@ -81,10 +193,13 @@ function forecast(){return bills().reduce((total,[,n])=>total+n,0)}
 function direction(n){return (n>0?'+':'')+(n*100).toFixed(1)+'%'}
 function change(x){return x.price/(x.history.at(-2)||x.price)-1}
 function trade(i,qty){
+  if(!Number.isInteger(i)||!s.shares[i])return false;
   const x=s.shares[i],cost=qty*x.price;
   if(!Number.isSafeInteger(qty)||!qty||x.qty+qty<0||cost>0&&cost>s.cash)return false;
+  const basis=x.cost;
   x.cost=qty>0?x.cost+cost:round(x.cost*(x.qty+qty)/x.qty);
   x.qty+=qty;
+  if(qty<0)s.exchange.realized+=-cost-(basis-x.cost);
   const label=(qty>0?'买入':'卖出')+stocks[i][0]+' '+Math.abs(qty)+' 股';
   pay(label,-cost);
   log('stock',label+'，'+signed(-cost)+'。','stock');
@@ -133,12 +248,11 @@ function marketTick(){
   let loss=0;
   for(const [i,x] of s.shares.entries()){
     const r=(Math.random()*2-1)*stocks[i][2]+[.008,.034,-.023][s.market]+(crash?-.21-Math.random()*.17:bubble?.17:0);
-    x.raw=clamp((x.raw||x.price)*(1+r),3,9999);
-    const price=round(x.raw);
-    loss+=(price-x.price)*x.qty;
-    x.price=price;x.history.push(price);
-    if(x.history.length>24)x.history.shift();
+    const old=x.price;
+    quote(x,(x.raw||x.price)*(1+r));
+    loss+=(x.price-old)*x.qty;
   }
+  s.exchange=newSession(s.exchange.cue);
   if(crash&&loss<0)warn('stock','股市暴跌，持仓缩水 '+money(-loss)+'，当前市值 '+money(holdings())+'。');
   if(housingCrash&&s.home)warn('house','房价下跌 '+Math.abs(s.houseChange*100).toFixed(1)+'%，住房贬值 '+money(round(homes[s.home.id][1]*prev)-value(s.home.id))+'。剩余贷款 '+money(s.home.loan)+'。');
   if(crash||bubble||loss)log('stock',(crash?'股市暴跌！':bubble?'股市大涨！':'')+(loss?'持仓市值变化 '+signed(loss)+'。':'查看最新行情。'),'stock');

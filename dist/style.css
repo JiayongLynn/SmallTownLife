@@ -510,3 +510,51 @@ body:has(.day) .vista:before{background-image:linear-gradient(transparent 18%,#0
 @media(prefers-reduced-motion:reduce){.photo.live .gull{animation-duration:7s!important}}
 @media(max-width:580px){#canvas{top:0;height:calc(100% - 100px)}.gameTime{background:#06131b90;padding:3px 10px;border-radius:10px;left:0}.locationPin{margin-top:10px}}
 
+/* 晴海交易所 */
+dialog:has(.exchange){width:min(828px,96vw);font-variant-numeric:tabular-nums}
+dialog:has(.exchange) .content{padding:14px}
+.exchange,.terminal,.watchlist,.wire{display:grid;gap:10px;min-width:0}
+.exchange{font-size:14px;line-height:1.4}
+.exchange small,.exchange p{display:block;font-size:12px;color:var(--soft)}
+.balances,.predict,.related{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.balances{justify-content:space-between;gap:4px 12px}
+.terminal{grid-template-columns:1fr 1fr}
+.wire{border:1px solid #be935e66;background:linear-gradient(135deg,#392f26,#18232e 85%);padding:14px;border-radius:12px;gap:6px;align-content:start;grid-template-rows:auto auto auto auto 1fr auto}
+.wire .row b,.wire .flash{color:var(--amber)}
+.wire [role=status]{display:grid;gap:4px;align-content:center;border-top:1px solid var(--line);padding-top:6px}
+.stockTag{border:1px solid #ffd29666;padding:5px 10px;color:#ffdaaa;border-radius:20px;font-size:13px}
+#autoSwitch button{width:100%}
+.exchange .mini,.exchange .primary{min-height:38px;font-size:14px;padding:6px}
+.order{gap:6px;padding:12px;align-content:start}
+.order .chart{height:47px}
+.order .flex{flex-wrap:nowrap;gap:5px}
+.order .flex input{padding:5px;flex:1.25}
+.emptyChart{display:grid;place-items:center;color:var(--soft);font-size:12px}
+.predict{border-top:1px solid var(--line);padding-top:6px}
+.predict small{flex:1}
+.predict .mini{padding-inline:12px}
+.predict button:first-of-type{color:#73d9b3}
+.predict button:last-child{color:#ff8e7c}
+.tickerGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ticker{padding:8px 10px;border-radius:9px;background:#0b1621;border:1px solid var(--line);justify-content:space-between;text-align:left;gap:3px;font-size:14px}
+.ticker .num{text-align:right}
+.ticker .num b{display:block;font-size:12px}
+.flatPrice{color:var(--soft)}
+.ticker.selected,.ticker:hover,.stockTag:hover{background:#32291f;border-color:var(--amber)}
+.ticker.selected span:first-child b{color:var(--amber)}
+@media(max-width:720px){
+ .terminal{grid-template-columns:minmax(0,1fr)}
+ .tickerGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .exchange,.terminal,.watchlist{gap:7px}
+ dialog:has(.exchange) .content{padding:9px}
+ .exchange .wire,.exchange .order{padding:9px;gap:5px}
+ .exchange .wire h3{font-size:15px}
+ .exchange .wire{grid-template-rows:auto}
+ .exchange .chart{height:31px}
+ .exchange .ticker{padding:6px;font-size:13px;overflow-wrap:anywhere}
+ .exchange .balances{font-size:12px}
+}
+#autoSwitch .playing{position:relative;overflow:hidden;color:var(--amber)}
+#autoSwitch .playing:after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--amber);transform-origin:left;animation:quoteProgress 8s linear}
+@keyframes quoteProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#autoSwitch .playing:after{animation:none}}

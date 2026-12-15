@@ -10,6 +10,7 @@ function load(suffix=''){
       const oldLimit=v.apMax||4;
       v.ap=Math.max(0,Math.min(MAX_AP,Math.floor((v.ap??oldLimit)*MAX_AP/oldLimit)));
       v.apMax=MAX_AP;
+      restoreMarket(v);
       return v;
     }
   }catch{}
@@ -86,6 +87,7 @@ function journalLine(entry){
 }
 let baseId=0;
 function closePanel(){
+  stopQuotes();
   popup.close();toast.className='';document.body.appendChild(toast);
 }
 let mandatory=false;
@@ -96,6 +98,7 @@ popup.addEventListener('click',e=>{
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()
 });
 function openPanel(id){
+  if(id!=='stock')stopQuotes();
   popup.dataset.page=id;
   mandatory=id==='news'||id==='event'||id==='end';
   counter=baseId;

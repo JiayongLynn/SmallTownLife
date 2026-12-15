@@ -4,30 +4,6 @@
   html+='<h3>本月底固定收支</h3>'+box(list.map(([k,n])=>row(k,amount(n))).join('')+row('<b>预计结余</b>',amount(forecast())))+note('店铺盈亏和突发开支另计。可用余额为负时，下月收取 1% 欠款利息，健康和心情也会下降。');
   return html+'<h3>最近流水</h3>'+box(s.ledger.slice(-60).reverse().map(({t,label,n})=>row('<small>'+stamp(t)+' · '+label+'</small>',amount(n))).join(''));
 };
-function spark(x){
-  if(x.history.length===1)return note('月底首次更新价格，之后显示近 24 个月走势。');
-  const l=Math.min(...x.history),h=Math.max(...x.history);
-  const points=x.history.map((p,i)=>i*300/(x.history.length-1)+','+(l===h?25:45-40*(p-l)/(h-l))).join(' ');
-  return '<svg class="chart" viewBox="0 0 300 50" preserveAspectRatio="none"><polyline fill="none" stroke="'+(change(x)>=0?'#6edcc3':'#ff8c89')+'" stroke-width="2.5" points="'+points+'"/></svg>'
-}
-panels.stock=()=>{
-  let html=note('钱包 '+money(s.cash)+' · 持仓 '+money(holdings())+' · 每月更新，交易即时完成。');
-  for(const [i,x] of s.shares.entries()){
-    const max=Math.max(0,Math.floor(s.cash/x.price));
-    const execute=side=>{
-      const n=Number($('qty'+i).value);
-      if(n<=0||!trade(i,side*n)){notify('请检查股数、余额与持仓');return}
-      const top=popup.scrollTop;
-      render();openPanel('stock');popup.scrollTop=top;notify(s.log.at(-1).msg)
-    };
-    html+=box(row('<b>'+stocks[i][0]+'</b> · '+['低','中','高'][i]+'波动',money(x.price)+' <b class="'+color(change(x))+'">'+direction(change(x))+'</b>')+
-      spark(x)+row('持有 '+x.qty+' 股','浮盈亏 '+amount(x.price*x.qty-x.cost))+
-      '<small>最多可买 '+max+' 股</small><div class="flex"><input aria-label="'+stocks[i][0]+'股数" type="number" min="1" step="1" id="qty'+i+'" value="'+Math.min(10,max||x.qty||1)+'">'+
-      mini('买入',()=>execute(1),!max)+mini('卖出',()=>execute(-1),!x.qty)+mini('清仓',()=>{$('qty'+i).value=x.qty;execute(-1)},!x.qty)+'</div>');
-  }
-  return html;
-};
-panels.shop=()=>mini('小本摆摊 · 自选地点和售价',go('stall'))+shopPage();
 function shopPage(){
   const shop=s.shop;
   if(!shop)return note('可兼顾本职工作，同时经营一家店。每月自动扣除进货、人工和租金，客流不足或设备故障时可能亏损。钱包 '+money(s.cash)+'。')+
