@@ -15,12 +15,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),{pat
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    if(width===390)await shot('start-mobile');
  }
- await click('三天房租挑战');await click(/保留当前进度/);await click(/^便利店夜班/);await page.reload();
+ await click('游戏设置');await click(/可选 · 三天房租挑战/);await click(/保留当前进度/);await click(/^便利店夜班/);await page.reload();
  await click(/^替店长顶班/);await click(/^独自看店/);await shot('settle');
  await click('交租，拿钥匙');
  assert.equal((await state()).cash,20);
  
- await click('工作');await click(/^应聘便利/);
+ await click('手机');await click('招聘');await click(/^应聘便利/);
  assert.equal((await state()).job,0);
  await page.evaluate(()=>{const k='sunnytown.life.v1',v=JSON.parse(localStorage.getItem(k));delete v.rent;v.cash=7800;localStorage.setItem(k,JSON.stringify(v))});await page.reload();
  await click('游戏设置');await click(/可选 · 三天房租挑战/);await click(/保留当前进度/);

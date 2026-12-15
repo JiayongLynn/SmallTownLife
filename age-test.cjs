@@ -19,22 +19,22 @@ const {chromium}=require('playwright'),{pathToFileURL}=require('node:url'),asser
   await click('工作');await click(/^应聘便利店/);
   const old=await state();assert.equal(old.job,0);
   await page.goto(pathToFileURL('小城人生.html').href);
-  await change({...old,apMax:null});assert.equal((await state()).job,0);
-  assert.equal((await state()).ap,6);await page.reload();assert.equal((await state()).ap,6);
-  await click(/^雨夜的两份邀请/);await shot('branch');await click(/^沿着海堤/);
-  await click('我的手机');await shot('phonePanel');await click('关闭');
+  await change({...old,apMax:null,city:null,origin:null});assert.equal((await state()).job,0);
+  assert.equal((await state()).city.day,8);await page.reload();assert.equal((await state()).city.day,8);
+  await click('手记');await click(/^雨夜的两份邀请/);await shot('branch');await click(/^沿着海堤/);
+  await click('手机');await shot('phonePanel');await click('关闭');
   await page.reload();assert.equal((await state()).contacts[0].id,0);
-  await click('人生选择 ›');await click('关闭');
+  await click('手记');await click('人生选择');await click('关闭');
   await change({t:3,cash:8900});
   await shot('invitation');await click(/^和她合伙/);
   await change({t:48,plot:{queue:[],started:true,choices:[]},partner:0,married:true,contacts:[{id:0,love:98,seen:48},{id:1,love:30,seen:42}]});
   for(const [index,a] of [18,24,35,50,65].entries()){
    await change({t:(a-18)*12,job:a>=60?-1:0});
-   await page.locator('.stage'+index).waitFor();
-   await shot('age'+a);
+   await page.locator('.age'+index).waitFor();
+   await click('我的人生');await shot('age'+a);await click('关闭');
   }
   await page.setViewportSize({width:390,height:844});await shot('elder');
-  await click('社交');await shot('contacts');
+  await click('街坊');await shot('contacts');
   assert.deepEqual(errors,[]);
   console.log('OK migrated original save, story choice, contacts and five age stages');
  }finally{await browser.close()}

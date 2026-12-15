@@ -20,7 +20,7 @@ const pick = list => list[Math.floor(Math.random()*list.length)];
 const round = Math.round;
 const money = n => (n<0?'−':'')+'¥'+Math.abs(round(n)).toLocaleString('en-US');
 const signed = n => (n>0?'+':'')+money(n);
-const date = (t=s.t)=>({year:2026+Math.floor((t+2)/12),month:(t+2)%12+1,season:Math.floor(t%12/3),age:18+Math.floor(t/12)});
+const date = (t=s.t)=>({year:2026+(s?.era||0)+Math.floor((t+2)/12),month:(t+2)%12+1,season:Math.floor(t%12/3),age:18+Math.floor(t/12)});
 const stamp = t=>date(t).year+'年'+date(t).month+'月';
 function newLife(name='林一'){
   return {ver:1,name,t:0,hp:90,mood:85,skill:5,cash:5000,ap:MAX_AP,apMax:MAX_AP,job:-1,raise:0,months:0,
@@ -91,6 +91,7 @@ function trade(i,qty){
   return true;
 }
 function spend(ap,fee=0){
+  if(s.city){if(fee>0&&s.cash<fee)return false;queueMinutes(ap);return true}
   if(s.ap<ap||fee>0&&s.cash<fee)return false;
   s.ap-=ap;
   return true;
@@ -216,7 +217,7 @@ function nextMonth(){
   let stop=marketTick();
   if(s.shop)stop=shopTick()||stop;
   const bad=s.market===2,age=date().age;
-  stats((s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
+  stats((s.city?s.city.energy>=50?2:0:s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.city?s.city.energy>=80?2:0:s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
   if(s.job>=0){
     s.years++;s.months++;s.totalEarned+=salary();
     if(age>=60){

@@ -56,7 +56,7 @@ function livingCost(){
   if(s.home)return ['物业费',-240];
   if(s.rent?.paid&&s.t===0)return ['首月房租已付',0];
   if(s.rent&&!s.rent.paid&&s.t<3)return ['短住旅店',-1350];
-  return ['房租',-900];
+  return ['房租',-[900,1450,2300][s.city?.room||0]];
 }
 function renderOpening(){
   const r=s.rent,played=r.shifts.length,done=r.stage==='deadline',due=Math.max(0,900-s.cash);
@@ -72,7 +72,7 @@ function renderOpening(){
   const payNow=()=>{settleRent();finish(r.paid?'已交首月房租，本月不再扣租。':'住进旅店，前三个月每月房费 ¥1,350。')};
   const decision=done?'<div class="consequence"><div><h2>'+(enough?'交租后剩 '+money(s.cash-900):'前三个月，每月多花 ¥450')+'</h2><p>'+(enough?'本月房租已计入这次付款，月底只需付餐饮交通费。':'旅店每月 ¥1,350，月底结账。三个月后恢复普通月租。')+'</p></div>'+mainBtn(enough?'交租，拿钥匙':'住进旅店，继续谋生',payNow)+'</div>':
     '<div class="chooseHead"><h2>今晚，去哪儿赚钱？</h2>'+(enough?mini('提前交租',payNow):'<span>每晚只能选一份活</span>')+'</div><div class="shifts">'+shifts+'</div>';
-  $('game').classList.add('opening');
+  $('game').className='opening';
   $('game').innerHTML='<div class="rainScene"><div class="rain"></div></div>'+head+
     '<div class="openingBody"><div class="deadline"><span class="timer">'+icon('calendar')+(done?'交租日':'还剩 '+nights+' 天')+'</span><span>晴海镇 · 3 月 '+Math.min(3,played+1)+' 日</span></div>'+
     '<h2 class="headline">'+title+'</h2><p class="landlord">'+notice+'</p>'+
