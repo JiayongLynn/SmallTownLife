@@ -132,7 +132,7 @@ const pick = list => list[Math.floor(Math.random()*list.length)];
 const round = Math.round;
 const money = n => (n<0?'−':'')+'¥'+Math.abs(round(n)).toLocaleString('en-US');
 const signed = n => (n>0?'+':'')+money(n);
-const date = (t=s.t)=>({year:2026+Math.floor((t+2)/12),month:(t+2)%12+1,season:Math.floor(t%12/3),age:18+Math.floor(t/12)});
+const date = (t=s.t)=>({year:2026+(s?.era||0)+Math.floor((t+2)/12),month:(t+2)%12+1,season:Math.floor(t%12/3),age:18+Math.floor(t/12)});
 const stamp = t=>date(t).year+'年'+date(t).month+'月';
 function newLife(name='林一'){
   return {ver:1,name,t:0,hp:90,mood:85,skill:5,cash:5000,ap:MAX_AP,apMax:MAX_AP,job:-1,raise:0,months:0,
@@ -178,19 +178,8 @@ function salary(){return s.job<0?0:jobs[s.job][1]+s.raise}
 function salvage(){return s.shop?round(shops[s.shop.id][1]*.35):0}
 function childAge(t){return Math.floor((s.t-t)/12)}
 function principal(){return s.home?.loan?Math.ceil(s.home.loan/s.home.left):0}
-// 月租或每日餐费，以及月底的心情或健康变化。
-const rooms=[['老街单间',900,0],['阁楼床位',360,-10],['两人合租',600,-4],['向阳公寓',1450,5]];
-const meals=[['家常便饭',25,0],['白粥配面包',13,-8],['食堂套餐',18,-3],['鲜鱼蔬果餐',40,5]];
-function diet(){return meals[s.mealPlan]||meals[0]}
-function room(){return rooms[s.roomPlan]||rooms[0]}
-function canRent(){return !s.home&&(!s.rent||(s.rent.paid?s.t>0:s.t>=3))}
-function lifestyle(){
-  const housing=canRent()?room():livingCost();
-  return {hp:diet()[2],mood:canRent()?housing[2]:0,
-    label:housing[0]+' · '+diet()[0],cost:150+30*diet()[1]-livingCost()[1]};
-}
 function bills(){
-  const a=[[diet()[0],-30*diet()[1]],['交通',-150],livingCost()];
+  const a=[['餐饮交通',-900],livingCost()];
   if(s.home?.loan)a.push(['房贷本金',-principal()],['房贷利息',-round(s.home.loan*.003)]);
   if(s.job>=0)a.push(['税后工资',salary()]);
   if(date().age>=60)a.push(['退休金',2000+Math.floor(s.years/12)*80]);
@@ -217,6 +206,7 @@ function trade(i,qty){
   return true;
 }
 function spend(ap,fee=0){
+  if(s.city){if(fee>0&&s.cash<fee)return false;queueMinutes(ap);return true}
   if(s.ap<ap||fee>0&&s.cash<fee)return false;
   s.ap-=ap;
   return true;
@@ -336,13 +326,12 @@ function nextMonth(){
     s.home.loan-=repay;s.home.left--;
     if(!s.home.loan){log('house','终于还清了最后一笔房贷。');milestone('house','还清了房贷。')}
   }
-  const plan=lifestyle();
   const prev=s.t++;
-  log('wallet',date(prev).month+' 月固定收支合计 '+signed(total)+'。'+(plan.hp||plan.mood?plan.label+'：健康 '+plan.hp+'，心情 '+plan.mood+'。':''),'wallet');
+  log('wallet',date(prev).month+' 月固定收支合计 '+signed(total)+'。','wallet');
   let stop=marketTick();
   if(s.shop)stop=shopTick()||stop;
   const bad=s.market===2,age=date().age;
-  stats(plan.hp+(s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), plan.mood+(s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
+  stats((s.city?s.city.energy>=50?2:0:s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.city?s.city.energy>=80?2:0:s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
   if(s.job>=0){
     s.years++;s.months++;s.totalEarned+=salary();
     if(age>=60){

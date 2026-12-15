@@ -24,8 +24,10 @@ popup.addEventListener('focusin',e=>{if(e.target.id==='orderQty')stopQuotes()});
 
 function refreshStock(){
   stopQuotes();
+  const top=popup.scrollTop;
   render();
   openPanel('stock');
+  popup.scrollTop=top;
 }
 function playQuote(guess){
   if(nextQuote(s.exchange.selected??0,guess))refreshStock();
@@ -55,7 +57,7 @@ function spark(x){
     '<polyline fill="none" stroke="'+ink+'" stroke-width="2" points="'+points+'"/></svg>';
 }
 function report(last){
-  if(!last)return '<small>每月 6 轮，不占行动点。消息可能反转，留意盘中突发事件。</small>';
+  if(!last)return '<small>每月 6 轮，不推进小镇时间。消息可能反转，留意盘中突发事件。</small>';
   const [sector,,yes,no]=bulletins[last.cue];
   const p=last.prediction;
   let html='<small>上轮 · '+sector+' '+(last.confirmed?yes:no)+' · 持仓 '+amount(last.delta)+'</small>';
@@ -115,5 +117,5 @@ panels.stock=()=>{
     '<div class="terminal">'+marketNews(m)+orderCard(i,m)+'</div>'+
     '<div class="watchlist"><div class="row"><b>全部行情</b><small>点选交易 · 涨跌对比上次报价</small></div>'+
     '<div class="tickerGrid">'+board+'</div></div>'+
-    '<p>买卖不占行动点。猜涨跌会立即推进一轮，无需持股。自动看盘每 8 秒推进一轮，操作或离开时暂停。走势图保留最近 24 次报价。</p></div>';
+    '<p>买卖不推进小镇时间。猜涨跌会立即推进一轮，无需持股。自动看盘每 8 秒推进一轮，操作或离开时暂停。走势图保留最近 24 次报价。</p></div>';
 };
