@@ -35,7 +35,7 @@ function fare(id){
  if(id===s.city.place)return 0;
  const path=route(s.city.place,id);let dist=0;
  for(let i=1;i<path.length;i++)dist+=Math.hypot(path[i][0]-path[i-1][0],(path[i][1]-path[i-1][1])*.56);
- return 5*Math.ceil(dist/(s.city.bike?35:15))
+ return 5*Math.ceil(dist/vehicles[closet().ride][2])
 }
 const sender=id=>id<0?'妈妈':personName(id);
 const face=id=>id<0?'<span class="mum">家</span>':portrait(id);
@@ -64,7 +64,7 @@ function render(){
  const night=h>=22||h<5;
  const noteCard=m?btn(face(m.id)+'<span><b>'+sender(m.id)+'</b><small>'+m.stamp.split(' ').at(-1)+'</small><p>'+m.body+'</p></span>'+icon('chat'),goThread(m.id),'incoming'):
  btn(icon('pin')+'<span><b>'+mapInfo[0]+'</b><p>'+localLine(c.place)+'</p></span>',()=>travel(c.place),'incoming');
- map.className='city';
+ map.className='city';map.style.setProperty('--jacket','#'+clothes[closet().wear][3].toString(16).padStart(6,'0'));
  map.innerHTML='<div id="panorama"><div id="canvas" class="'+(day?'day':'dusk')+(night?' late':'')+(isRain?' rainy':'')+'"><div class="artwork"></div>'+(isRain?'<div class="rain"></div>':'')+markers+
  '<div id="walker" style="left:'+at[0]+'%;top:'+at[1]+'%">'+btn('<i></i><span></span><em></em>',()=>travel(c.place),'walkerBody',false,'当前位置')+'</div></div></div><div class="edge"></div>'+
  '<div class="topHud">'+btn(selfPortrait()+'<span class="metrics"><strong>'+escapeHTML(s.name)+' <small>'+dateInfo.age+' 岁</small></strong><span class="vitals">'+statBadge('heart',s.hp)+statBadge('bolt',c.energy)+statBadge('mood',s.mood)+'</span></span>',go('bio'),'player',false,'我的人生')+
@@ -193,30 +193,31 @@ function conversation(){
     send(-1,'报个平安，我到晴海了。','',true);send(-1,pick(['天凉，多带一件外套。','隔壁的旧戏院拆了，我留了两张票根。','院子里的桂花开了。']));return doAction('family','听了会儿熟悉的乡音。',0,6)
   })+mini('回家',()=>travel('home'));
  else body+=mini('看看'+sender(id)+'的近况',engage(id));
- return body+(id>=0?neighborChoice(id):'')+mini('所有消息',go('phone'))
+ return body+(id>=0?repayFavor(id)+neighborChoice(id):'')+mini('所有消息',go('phone'))
 }
 function personPage(){
  const i=talking,c=s.city,p=c.people[i],f=friendById(i),where=residentAt(i),name=personName(i),met=where===c.place&&where;
  const line=p.away>dayNo()?'已离开晴海，预计 '+(p.away-dayNo())+' 天后回来':where?'现在在'+places[where][0]:'已经休息了';
- let html=box(friendCard(f||{id:i,love:0})+note(line)+note('“'+people[i][p.step<2?1:p.step+1]+'”'));
+ let html=outfitInfo(i)+box(friendCard(f||{id:i,love:0})+note(line)+note('“'+people[i][p.step<2?1:p.step+1]+'”'));
  const bio=biography(i);
  html+=box(row(roleNow(i),p.trust>=20?'信得过你':p.trust<0?'心有芥蒂':'正在熟悉')+
- note('你 · '+(s.job>=0?jobs[s.job][0]:s.shop?'个体店主':'自由谋生')+' · 钱包 '+money(s.cash)))+neighborChoice(i);
+ note('你 · '+(s.job>=0?jobs[s.job][0]:s.shop?'个体店主':'自由谋生')+' · 钱包 '+money(s.cash)))+repayFavor(i)+neighborChoice(i);
  if(c.messages.some(m=>m.id===i))html+=mini('打开对话',goThread(i));
  if(where&&!met)html+=mainBtn('去'+places[where][0]+'找对方 · '+spanText(fare(where)),()=>travel(where));
  if(met){
   html+=activity(f?'听听最近的事':'上前打个招呼',p.trust<0?'试着修补之前的失约。':'也许能聊出新的心事。',45,0,()=>{
    p.met=dayNo();const line=name+'说：“'+(p.trust<0?'下次记得提前告诉我。':people[i][1])+'”';
-   remember(i,'在'+places[where][0]+'见面聊天。',f?12:22);return doAction('social',line,0,7)
+   remember(i,'在'+places[where][0]+'见面聊天。',f?12:22+impression(i));return doAction('social',line,0,7)
   },p.met===dayNo()?'今天聊过了':'');
  }
  if(f){
   html+=activity('发一条问候','不在同一个地方也能保持联系。',10,0,()=>{
    p.voice=dayNo();remember(i,'收到了你的问候。',5);send(i,'今天怎么样？','',true);send(i,p.trust<0?'下次再聊吧。':p.away>dayNo()?'等回来给你带点特产。':people[i][1]);return doAction('social','发出了一条消息。',0,3)
   },p.voice===dayNo()?'等明天再聊':'');
-  if(met)html+=activity(i===s.partner?'一起约会':'请对方吃饭','聊到餐馆打烊。',120,128,()=>{p.dinner=dayNo();remember(i,'请我吃了顿热饭。',18);return doAction('heart','和'+name+'交换了一个秘密。',3,10)},p.dinner===dayNo()?'今天吃过了':'');
+  if(met)html+=sharedTime(i)+dateOptions(i);
+  if(met)html+=activity(i===s.partner?'一起约会':'请对方吃饭','聊到餐馆打烊。',120,128,()=>{p.dinner=dayNo();remember(i,'请我吃了顿热饭。',18+Math.floor(impression(i)/2));return doAction('heart','和'+name+'交换了一个秘密。',3,10)},p.dinner===dayNo()?'今天吃过了':'');
   if(s.partner<0)html+=activity('表白','想和'+name+'一起生活。',30,0,()=>{
-   if(Math.random()*100>=f.love+5){remember(i,'暂时只想做朋友。',-8);return doAction('heart','“我们再了解一阵，好吗？”',0,-7)}
+   if(Math.random()*100>=f.love+5+impression(i)){remember(i,'暂时只想做朋友。',-8);return doAction('heart','“我们再了解一阵，好吗？”',0,-7)}
    s.partner=i;f.seen=s.t;milestone('heart','和'+name+'开始交往。');return doAction('heart','你们牵着手走了很久。',0,18)
   },f.love<60?'需 60 好感':!met?'当面说吧':'');
   if(s.partner===i)html+=mini('家庭与关系',go('family'));
@@ -232,7 +233,7 @@ function registerCity(){
  panels.roam=()=>note('点地名前往。移动会花时间，骑车更快。')+'<div class="places">'+Object.entries(places).map(([id,[label,g]])=>btn(icon(g)+'<span>'+label+'<small>'+(fare(id)?spanText(fare(id)):'你在这里')+'</small></span>',()=>travel(id),'mini')).join('')+'</div>';
  panels.bio=()=>{
   const c=s.city;
-  return '<div class="bio age'+stage()+'"><h3>'+escapeHTML(s.name)+' · '+date().age+' 岁</h3><p>第 '+c.generation+' 代　'+(s.job<0?s.shop?'个体店主':date().age>=60?'退休':'自由职业':jobs[s.job][0])+'</p></div>'+
+  return figure()+lookLinks()+'<div class="bio age'+stage()+'"><h3>'+escapeHTML(s.name)+' · '+date().age+' 岁</h3><p>第 '+c.generation+' 代　'+(s.job<0?s.shop?'个体店主':date().age>=60?'退休':'自由职业':jobs[s.job][0])+'</p></div>'+
    note(c.generation>1?'接过上一代留下的积蓄，开始自己的人生。':origins[s.origin]?.[1]||'从熟悉的小城，继续你的生活。')+
    box(row('精力',c.energy)+row('健康',s.hp)+row('心情',s.mood)+row('能力',s.skill)+row('家庭',s.married?'已婚':s.partner<0?'单身':'恋爱中')+row('月底固定收支',amount(forecast())))+
    note('睡觉可以恢复精力。精力用尽后仍能继续行动，但会透支健康。')+mini('家庭与关系',go('family'))+mini('存档管理',go('save'))
@@ -240,7 +241,7 @@ function registerCity(){
  panels.chat=conversation;panels.person=personPage;
  panels.phone=()=>{
   const apps=['work','wallet','feed','stock','shop','house','family','town','save'];
-  return '<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
+  return '<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
  };
  names.neighbors='街坊人生';panels.neighbors=neighborhood;
  panels.feed=()=>mainBtn('街坊人生 · 看看大家过得怎样',go('neighbors'))+(s.city.posts.map(p=>box('<div class="friend">'+face(p.id)+'<b>'+sender(p.id)+'</b><small>'+p.stamp+'</small></div><p>'+p.msg+'</p>'+
@@ -250,7 +251,7 @@ function registerCity(){
  panels.furnish=()=>{
   const c=s.city;
   return note('可用 '+money(s.cash))+[['bike','二手单车',360,'缩短穿行小镇的时间'],['desk','折叠书桌',240,'自习和上课节约一小时'],['radio','旧收音机',68,'在家听歌恢复心情']].map(([k,label,n,line])=>activity(label,line,30,n,()=>{
-   c[k]=true;return doAction('house','添置了'+label+'。',0,5)
+   c[k]=true;if(k==="bike"){const l=closet();if(!l.owned[1].includes(1))l.owned[1].push(1);l.ride=1}return doAction('house','添置了'+label+'。',0,5)
   },c[k]?'已拥有':'')).join('')+
    (!s.home&&c.room<2?activity(c.room?'搬到海景房':'租下独立单间','搬家费另计。以后月租 '+money(c.room?2300:1450)+'，睡眠恢复更好。',180,300,()=>{c.room++;return doAction('house','新住处有一扇向海的窗。',0,12)}):'')+
    (c.room&&!s.home?activity('搬回合租房','月租恢复 ¥900。',120,0,()=>{c.room=0;return doAction('house','收拾行李，搬回老街。',0,-3)}):'')

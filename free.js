@@ -236,6 +236,8 @@ function showRival(v,i){
   const total=r.price*r.left;
   buy.textContent='包下 '+r.left+' 份 · '+money(total)+(total>s.cash?'（还差 '+money(total-s.cash)+'）':' 入库');
   $('rivalInfo').innerHTML+=row('可用 '+money(s.cash),'已有 '+stockLeft(i)+' 份');
+  const unit=Math.ceil((total+venues[v][1])/(r.left*($('helper').value==='-1'?1:.85)));
+  $('rivalInfo').innerHTML+=note('只卖这批货，含摊租和分成，全部卖完每份至少 '+money(unit)+' 才保本。');
   buy.disabled=r.price*r.left>s.cash;
 }
 function previewStall(event){

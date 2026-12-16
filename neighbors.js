@@ -25,7 +25,7 @@ function memory(i,msg){
 function approach(i){
  const p=s.city.people[i],b=biography(i),f=friendById(i),day=dayNo();
  if(!f||b.deal||b.dispute||b.ask||day<(b.quiet||0)||p.away>day||s.city.people.some(x=>x.life?.ask))return;
- const close=b.backed||p.trust>=20||f.love>=55;
+ const close=b.backed||p.trust>=20||f.love+impression(i)>=55;
  const struggling=s.cash<0||(!s.home&&s.cash+forecast()<0)||(!s.shop&&salary()<3500&&net()<5000);
  let kind,body;
  if(p.step===3&&struggling){
@@ -59,7 +59,8 @@ function moveNeighbor(i){
 }
 function neighborDay(i){
  const b=biography(i),day=dayNo();
- twist(i,b,day);
+ if(b.reply&&day>=b.reply.day){send(i,b.reply.text);memory(i,b.reply.text);delete b.reply}
+ favorDue(i);twist(i,b,day);
  if(b.ask&&day>=b.ask.until){
   memory(i,'等了一周没回音，这事就算了。');delete b.ask;b.quiet=day+21;
  }

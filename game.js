@@ -109,6 +109,7 @@ function openPanel(id){
   if(!popup.open)popup.showModal();
   popup.scrollTop=0;const thread=popup.querySelector('.chatLog');if(thread)thread.scrollTop=thread.scrollHeight;
   if(id==='stall')previewStall();
+  makeFigure();
 }
 popup.addEventListener('input',previewStall);
 const panels={};

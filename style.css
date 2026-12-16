@@ -563,3 +563,12 @@ dialog:has(.exchange) .content{padding:14px}
 #competition b{color:var(--amber)}
 #competition .mini{padding:7px 4px;font-size:13px;min-height:38px}
 #competition .flex{gap:5px}
+.lookStage{position:relative;min-width:0;width:100%;height:286px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse 35% 5% at 50% 95%,#071322 0%,transparent 100%),radial-gradient(ellipse at 50% 35%,#6a8894,#223346 72%);display:grid;place-items:center}
+.lookStage canvas{position:absolute;inset:0;touch-action:none;cursor:grab}
+.lookStage small{position:absolute;bottom:9px;right:10px;font-size:11px;color:#ffecd0;pointer-events:none;z-index:1}
+.lookList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lookList .mini{padding:7px;justify-content:start;text-align:left;font-size:13px}
+.lookList small{display:block;color:var(--soft)}
+.lookList i{width:17px;height:23px;border-radius:5px;box-shadow:inset 0 0 0 1px #fff4;flex:none}
+.tryOn{border-color:var(--amber);color:var(--amber)}
+.walkerBody span{background:var(--jacket,#ffa633)}
