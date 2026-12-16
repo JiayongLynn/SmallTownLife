@@ -130,7 +130,7 @@ panels.sideJobs=()=>{
 panels.learn=()=>note('能力影响求职门槛、零工收入和经营效率。当前能力 '+s.skill+' / 100。')+
   [['图书馆自习',0,3,-1],['参加技能课',480,6,0],['一对一实训',1500,10,2]].map(([title,cost,n,mood])=>
     choice(title,'能力 +'+n+(mood?' · 心情 '+(mood>0?'+':'')+mood:''),s.city.desk?90:150,cost,()=>doAction('learn',title+'，学会了新技能。',0,mood,n),s.skill>=100?'能力已满':'')).join('');
-panels.rest=()=>[['在家睡个懒觉',0,12,6],['海边散步',0,6,14],['泡温泉',260,22,22],['去医院调养',1200,48,5]].map(([title,cost,hp,mood])=>
+panels.rest=()=>displaced()?rescuePage():[['在家睡个懒觉',0,12,6],['海边散步',0,6,14],['泡温泉',260,22,22],['去医院调养',1200,48,5]].map(([title,cost,hp,mood])=>
   choice(title,'健康 +'+hp+' · 心情 +'+mood,90,cost,()=>doAction('rest',title+'，状态好多了。',hp,mood))).join('')+
   note('健康归零会结束人生。回家睡觉恢复精力，透支精力会损伤健康。');
 panels.family=()=>{

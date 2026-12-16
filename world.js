@@ -159,12 +159,14 @@ function elapse(minutes,rest=false){
   const n=Math.min(minutes,1440-now()%1440);
   c.time+=n;minutes-=n;expire();
   if(now()%1440===0){
+   streetNight();if(s.ended)break;
    if(c.day===monthDays()){
     const stop=nextMonth();c.day=1;c.energy=90;
     const story=tickStory();
     if(!s.ended)daily();
     if(stop||story||s.ended||s.pending!==null)break;
    }else{c.day++;daily()}
+   if(s.news?.length)break;
    if(c.lensDay===dayNo()&&minutes>=20*60)break;
   }
  }

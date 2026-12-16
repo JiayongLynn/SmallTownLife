@@ -54,6 +54,8 @@ function settleRent(){
 }
 function livingCost(){
   if(s.home)return ['物业费',-estateFee(s.home.id)];
+  if(displaced())return ['暂无住所',0];
+  if(s.city?.hardship?.prepaid===s.t)return ['房租已预付',0];
   if(s.rent?.paid&&s.t===0)return ['首月房租已付',0];
   if(s.rent&&!s.rent.paid&&s.t<3)return ['短住旅店',-1350];
   return ['房租',-[900,1450,2300][s.city?.room||0]];

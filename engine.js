@@ -173,13 +173,14 @@ function bond(){return s.contacts.find(p=>p.id===s.partner)}
 function holdings(){return s.shares.reduce((total,x)=>total+x.price*x.qty,0)}
 function value(i){return round(homes[i][1]*s.houseIndex)}
 function equity(){return s.home?value(s.home.id)-s.home.loan:0}
-function net(){return s.cash+holdings()+equity()+salvage()+businessAssets()}
+function net(){return s.cash+holdings()+equity()+salvage()+businessAssets()-(s.city?.hardship?.loan?600:0)}
 function salary(){return s.job<0?0:jobs[s.job][1]+s.raise}
 function salvage(){return s.shop?round(shops[s.shop.id][1]*.35):0}
 function childAge(t){return Math.floor((s.t-t)/12)}
 function principal(){return s.home?.loan?Math.ceil(s.home.loan/s.home.left):0}
 function bills(){
   const a=[['餐饮交通',-900],livingCost()];
+  if(s.city?.hardship?.loan?.due===s.t+1)a.push(['归还朋友垫款',-600]);
   if(s.plot?.ferryDebt&&s.t>s.plot.borrowedAt)a.push(['归还船费',-Math.min(800,s.plot.ferryDebt)]);
   if(s.home?.loan)a.push(['房贷本金',-principal()],['房贷利息',-round(s.home.loan*.003)]);
   if(s.job>=0)a.push(['税后工资',salary()]);
@@ -188,6 +189,7 @@ function bills(){
   const children=s.kids.filter(t=>childAge(t)<18).length;
   if(children)a.push(['抚养费用',-children*1300]);
   if(s.cash<0)a.push(['欠款利息',-Math.ceil(-s.cash*.01)]);
+  if(s.cash<=0&&s.cash+a.reduce((sum,[,n])=>sum+n,0)<0)a[0]=['节食与交通',-360];
   return a;
 }
 function forecast(){return bills().reduce((total,[,n])=>total+n,0)}
@@ -322,6 +324,7 @@ function checkEnd(){
 }
 function nextMonth(){
   if(s.arrival||inOpening()||s.ended||s.pending!==null)return true;
+  resolveRent();
   const bill=bills(),total=forecast(),repay=principal();
   for(const [k,n] of bill)pay(k,n);
   if(repay){
@@ -335,6 +338,7 @@ function nextMonth(){
   const prev=s.t++;
   log('wallet',date(prev).month+' 月固定收支合计 '+signed(total)+'。','wallet');
   let stop=marketTick();
+  if(s.city)stop=rentReview(['房租','短住旅店'].includes(bill[1][0]),bill[0][1]===-360)||stop;
   if(s.shop)stop=shopTick()||stop;
   stop=wealthTick()||stop;
   const bad=s.market===2,age=date().age;

@@ -49,9 +49,10 @@ function selfPortrait(){
 }
 let talking=0,travelling=false,scrollCenter=null;
 function render(){
- counter=0;callbacks.clear();storyState();initCity();setupNeighbors();school();streetMarket();saved=save();
+ counter=0;callbacks.clear();storyState();initCity();setupNeighbors();school();streetMarket();resolveRent();saved=save();
  if(inOpening())return renderOpening();
  const c=s.city,h=hour(),day=h>=6&&h<18,isRain=sky().includes('雨');
+ places.home[0]=names.home=displaced()?(sheltered()?'借住处':'车站长椅'):'我的家';
  const dateInfo=date(),map=$('game'),messages=unread(),headline=messages.find(m=>m.id>=0)||messages[0];
  const m=c.messages.find(m=>m.id===0&&!m.read&&dayNo()===0&&m.link==='offer')||headline;
  const old=$('panorama');if(!old)scrollCenter=null;else scrollCenter=(old.scrollLeft+old.clientWidth/2)/old.scrollWidth;
@@ -71,7 +72,7 @@ function render(){
  btn('<span class="timeText">'+clockText(now())+'</span><span class="calInfo">'+tinyDay()+'<i></i>'+icon(weatherIcon())+sky()+'</span>',go('next'),'gameTime',false,'时间安排')+
  '<div class="bankHud">'+btn(icon('wallet')+'<b>'+money(s.cash)+'</b>',go('wallet'),'walletHud',false,'钱包 '+money(s.cash))+btn(icon('settings'),go('settings'),'gear',false,'游戏设置')+'</div></div>'+
  '<div class="townTag">'+icon('pin')+'晴海镇 <span>/</span> '+mapInfo[0]+'</div>'+
- '<div class="controls">'+noteCard+'<nav>'+hand('map','地点',go('roam'))+hand('phone','手机',go('phone'),messages.length)+hand('social','街坊',go('social'))+hand('book','手记',go('book'),currentStory()?1:0)+hand('house','回家',()=>travel('home'))+hand('clock','时间',go('next'))+'</nav></div>';
+ '<div class="controls">'+noteCard+'<nav>'+hand('map','地点',go('roam'))+hand('phone','手机',go('phone'),messages.length)+hand('social','街坊',go('social'))+hand('book','手记',go('book'),currentStory()?1:0)+hand('house',trouble()?'自救':'回家',trouble()?go('rescue'):()=>travel('home'))+hand('clock','时间',go('next'))+'</nav></div>';
  const port=$('panorama');
  port.scrollLeft=(scrollCenter??Math.max(.20,at[0]/100))*port.scrollWidth-port.clientWidth/2;
  baseId=counter;if(!saved)notify('当前浏览器未允许保存进度。')
@@ -95,7 +96,7 @@ function travel(id){
 }
 function localLine(id){
  return {
-  home:s.home?homes[s.home.id][0]+'，窗外是港湾。':['合租房的窗缝还在漏风。','小单间里晒着刚洗的床单。','从阳台能看到天边的渔火。'][s.city.room],
+  home:displaced()?'点自救找临工、借宿或重新租房。':s.home?homes[s.home.id][0]+'，窗外是港湾。':['合租房的窗缝还在漏风。','小单间里晒着刚洗的床单。','从阳台能看到天边的渔火。'][s.city.room],
   station:hour()>=22?'末班车走了，候车室还有人。':'站前广播里传来熟悉的方言。',
   market:hour()>=17?'铁板滋滋作响，空气里全是孜然味。':'夜市傍晚五点开张，摊主们还在备货。',
   pier:hour()<6?'天还没亮，第一艘渔船快回来了。':'起重机的响声里，有人喊着缺人。',
@@ -136,6 +137,7 @@ function locationPage(id){
  const c=s.city,h=hour(),deals=c.deals.filter(d=>gigs[d.key][0]===id);
  const around=locals.map((_,i)=>i).filter(i=>residentAt(i)===id&&!deals.some(d=>d.id===i));
  let content='';
+ if(id==='home'&&displaced())return rescuePage();
  if(id==='home'){
   content=mainBtn('睡一觉 · 8 小时',()=>{nap();finish('醒来时，窗外是'+sky()+'。')})+
    (c.radio?activity('听一首老歌','心情 +8',20,0,()=>doAction('music','旋律飘出了窗外。',0,8)):'')+mini('睡到早上 08:00',()=>{nap((1920-now()%1440)%1440||1440);finish('早安，晴海镇。')})+
@@ -241,7 +243,7 @@ function registerCity(){
  panels.chat=conversation;panels.person=personPage;
  panels.phone=()=>{
   const apps=['work','wallet','wealth','feed','stock','shop','house','family','town','save'];
-  return '<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
+  return rescueLink()+'<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
  };
  names.neighbors='街坊人生';panels.neighbors=neighborhood;
  panels.feed=()=>mainBtn('街坊人生 · 看看大家过得怎样',go('neighbors'))+(s.city.posts.map(p=>box('<div class="friend">'+face(p.id)+'<b>'+sender(p.id)+'</b><small>'+p.stamp+'</small></div><p>'+p.msg+'</p>'+
@@ -263,7 +265,7 @@ function registerCity(){
  panels.next=()=>{
   const c=s.city,until=(monthDays()-c.day+1)*1440-now()%1440;
   const skip=(mins,label)=>mainBtn(label,()=>{const prev=s.cash;elapse(mins,true);finish(tinyDay()+' '+clockText(now())+' · 钱包 '+signed(s.cash-prev))});
-  return box(row(stamp(s.t)+c.day+'日',clockText(now()))+row('月末固定收支',amount(forecast())))+
+  return rescueLink()+box(row(stamp(s.t)+c.day+'日',clockText(now()))+row('月末固定收支',amount(forecast())))+
    c.deals.map(d=>opt((d.status==='open'?'还没答复 · ':'已答应 · ')+sender(d.id),gigs[d.key][2],clockText(d.due),goThread(d.id))).join('')+
    note('时间跳过后，约定可能会错过。月末自动结算工资、房租和生活费，遇到重大事件会暂停。')+
    '<div class="flex">'+skip(60,'等 1 小时')+skip(180,'等 3 小时')+'</div>'+skip((1920-now()%1440)%1440||1440,'等到早上 08:00')+skip(until,'进入下月')+
