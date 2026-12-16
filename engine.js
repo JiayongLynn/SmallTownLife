@@ -180,6 +180,7 @@ function childAge(t){return Math.floor((s.t-t)/12)}
 function principal(){return s.home?.loan?Math.ceil(s.home.loan/s.home.left):0}
 function bills(){
   const a=[['餐饮交通',-900],livingCost()];
+  if(s.plot?.ferryDebt&&s.t>s.plot.borrowedAt)a.push(['归还船费',-Math.min(800,s.plot.ferryDebt)]);
   if(s.home?.loan)a.push(['房贷本金',-principal()],['房贷利息',-round(s.home.loan*.003)]);
   if(s.job>=0)a.push(['税后工资',salary()]);
   if(date().age>=60)a.push(['退休金',2000+Math.floor(s.years/12)*80]);
@@ -325,6 +326,10 @@ function nextMonth(){
   if(repay){
     s.home.loan-=repay;s.home.left--;
     if(!s.home.loan){log('house','终于还清了最后一笔房贷。');milestone('house','还清了房贷。')}
+  }
+  if(s.plot?.ferryDebt&&s.t>s.plot.borrowedAt){
+    s.plot.ferryDebt-=Math.min(800,s.plot.ferryDebt);
+    if(!s.plot.ferryDebt)log('wallet','船费还清了，苏禾寄回了欠条。','paths');
   }
   const prev=s.t++;
   log('wallet',date(prev).month+' 月固定收支合计 '+signed(total)+'。','wallet');

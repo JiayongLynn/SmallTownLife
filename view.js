@@ -28,7 +28,7 @@ function registerPanels(){
     const [title,desc,opts]=storyPage(node);
     return '<div class="storyIntro">'+(node.id!=null?portrait(node.id):'')+'<h3>'+title+'</h3></div>'+desc+
       note(stamp(s.t)+' · 余额 '+money(s.cash)+' · 健康 '+s.hp+' · 能力 '+s.skill)+
-      opts.map((a,i)=>opt(a.title,a.detail,a.lock||'选择',()=>{queueMinutes(node.key==='crossing'?[360,120,45][i]:30);finish(chooseStory(i))},!!a.lock)).join('')+mini('放弃这次机会',()=>{declineStory();finish('这次按自己的计划走。')});
+      opts.map((a,i)=>opt(a.title,a.detail,a.lock||'选择',()=>{queueMinutes(node.key==='crossing'?[360,120,45][i]:30);finish(chooseStory(i))},!!a.lock)).join('')+(node.key==='delivery'?mini('去货仓备货',go('stall')):node.key==='ferry'&&!s.plot.returned?note('暂不处理也会自动分期扣款。'):mini('放弃这次机会',()=>{declineStory();finish('这次按自己的计划走。')}));
   };
   panels.paths=()=>{
     const p=storyState();

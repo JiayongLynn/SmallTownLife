@@ -558,3 +558,8 @@ dialog:has(.exchange) .content{padding:14px}
 #autoSwitch .playing:after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--amber);transform-origin:left;animation:quoteProgress 8s linear}
 @keyframes quoteProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){#autoSwitch .playing:after{animation:none}}
+
+#competition:not([hidden]){display:grid;gap:8px;padding:12px;border:1px solid #ffc37166;border-radius:12px;background:linear-gradient(120deg,#392c22,#172332)}
+#competition b{color:var(--amber)}
+#competition .mini{padding:7px 4px;font-size:13px;min-height:38px}
+#competition .flex{gap:5px}

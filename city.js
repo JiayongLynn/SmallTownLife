@@ -49,7 +49,7 @@ function selfPortrait(){
 }
 let talking=0,travelling=false,scrollCenter=null;
 function render(){
- counter=0;callbacks.clear();storyState();initCity();saved=save();
+ counter=0;callbacks.clear();storyState();initCity();streetMarket();saved=save();
  if(inOpening())return renderOpening();
  const c=s.city,h=hour(),day=h>=6&&h<18,isRain=sky().includes('雨');
  const dateInfo=date(),map=$('game'),messages=unread(),headline=messages.find(m=>m.id>=0)||messages[0];
@@ -237,7 +237,7 @@ function registerCity(){
  panels.chat=conversation;panels.person=personPage;
  panels.phone=()=>{
   const apps=['work','wallet','feed','stock','shop','house','family','town','save'];
-  return '<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'招聘',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
+  return '<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'招聘',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
  };
  panels.feed=()=>note('镇上的人也有自己的日子。')+(s.city.posts.map(p=>box('<div class="friend">'+face(p.id)+'<b>'+sender(p.id)+'</b><small>'+p.stamp+'</small></div><p>'+p.msg+'</p>'+
    mini(p.liked?'已点赞':'点赞',()=>{p.liked=true;connect(p.id,2);render();openPanel('feed')},p.liked))).join('')||note('还没有人发动态。'))+mini('回到手机',go('phone'));
@@ -269,7 +269,7 @@ function registerCity(){
  const settings=panels.settings,book=panels.book,end=panels.end;
  panels.settings=()=>mini(sound?'关闭音效':'开启音效',()=>{sound=!sound;try{localStorage.setItem(slot+'.audio',sound?'1':'0')}catch{}openPanel('settings')})+settings();
  panels.oldLife=()=>note('将自动进度恢复到改版之前，继续使用街景地图。')+mainBtn('确认恢复',()=>{s=load('.beforeCity')||s;finish('已恢复')});
- panels.book=()=>mini('晴海相册',go('album'))+storyLink()+book();
+ panels.book=()=>mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册',go('album'))+storyLink()+book();
  panels.end=()=> (load('.child')?mini('回到子代进度',()=>{s=load('.child');finish()}):'')+(s.city&&s.kids.some(t=>childAge(t)>=18)?mainBtn('接续下一代',go('heir')):'')+end();
  panels.heir=()=>note('从孩子 18 岁时重新出发，平分正净资产作为起步金。原人生会单独存档。')+'<input id="kidName" maxlength="5" placeholder="孩子的名字" value="林夏">'+mainBtn('开始下一代',()=>{if(!save('.parent'))return notify('保存上一代失败');if(nextGeneration($('kidName').value.trim()||'林夏'))finish('新的人生开始了。')});
 }

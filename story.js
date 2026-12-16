@@ -13,19 +13,22 @@ function schedule(key,wait=0,id=null){
 }
 function currentStory(){
   const p=storyState();
+  const urgent=p.queue.find(n=>n.due<=s.t&&['envelope','ferry','delivery'].includes(n.key));
+  if(urgent)return urgent;
   if(!p.started)return {key:'crossing',due:0};
   if(p.queue[0]?.due<=s.t)return p.queue[0];
 }
 function declineStory(){
   const p=storyState(),node=currentStory();
   if(!node)return;
-  if(node.key==='crossing')p.started=true;else p.queue.shift();
+  if(node.key==='crossing')p.started=true;else p.queue.splice(p.queue.indexOf(node),1);
   const title=storyPage(node)[0];
   p.choices.push({t:s.t,key:node.key,title,choice:'放弃',msg:'没有参与这件事。'});
   log('story','放弃了「'+title+'」。','paths');
 }
 function tickStory(){
   const p=storyState();
+  if(p.promised&&p.storm===undefined)p.storm=Math.random()<.4;
   if(!p.loan&&s.contacts.some(x=>x.love>=42&&x.id!==s.partner)){
     const friend=s.contacts.find(x=>x.love>=42&&x.id!==s.partner);
     p.loan=true;schedule('loan',2,friend.id)
@@ -61,6 +64,50 @@ function storyPage(node){
     return '接过早餐档口的钥匙。卷帘门拉起来，有人喊了声老板。'
   },s.shop?'已有店铺':insufficient(cost));
   switch(key){
+    case 'envelope':return ['末班船的信封','一张纸条从钞票里滑出来。「苏禾，周五之前把钱交给船长。再欠一次，他就不肯送孩子们上学了。」纸条背面还印着咖啡馆的号码。',[
+      fork('按号码找到苏禾','把钱原样归还，认识苏禾。',()=>{
+        connect(6,25);p.returned=true;schedule('ferry',1,6);
+        return '苏禾数了两遍钱，松开攥着的围裙。「下个月，来码头吃顿早饭吧。」'
+      }),
+      fork('先拿去周转','拿到 ¥2,400。下个月失主会来找你。',()=>{
+        pay('暂用船费',2400);p.ferryDebt=2400;p.borrowedAt=s.t;stats(0,-5);schedule('ferry',1,6);
+        return '我把信封藏进围裙。收摊时，旁边的小贩问我要不要看看刚装好的监控。'
+      })
+    ]];
+    case 'ferry':if(!p.returned&&!p.ferryDebt)return ['归还的欠条','三笔还款到账了。苏禾把欠条寄了回来，船上的早餐已经由别人承包。',[fork('收好欠条','心情 +3',()=>{stats(0,3);return '总算还清了。'})]];
+    return ['码头的早餐',p.returned?'苏禾给你留了个靠窗的座位。「孩子们每天六点上船。你愿意给他们做早餐吗？下个月试送一次，准备二十份饭团。」':
+      '苏禾把一张监控截图推过来。「船费是我垫的。我只想知道，你打算什么时候还？」',p.returned?[
+      fork('答应送早餐','下月交 20 份饭团。提前囤在货仓，别全卖了。',()=>{
+        p.promised=true;schedule('delivery',1,6);return '答应了苏禾。下月要留出 20 份饭团。'
+      }),
+      fork('帮她找别的摊主','放弃供货机会，获得一次介绍费 ¥300。',()=>{
+        pay('介绍费',300);connect(6,5);return '隔壁的阿姨接了这份活，往后她的摊子每天五点亮灯。'
+      })
+    ]:[
+      fork('当面还清，帮她跑一趟','还清剩余 '+money(p.ferryDebt)+'，下月送 20 份饭团弥补。',()=>{
+        pay('归还船费',-p.ferryDebt);p.ferryDebt=0;p.promised=true;connect(6,8);schedule('delivery',1,6);
+        return '她收了钱，没说原谅。「下个月，别让二十个孩子饿着。」'
+      },insufficient(p.ferryDebt)),
+      fork('分期还钱','每月自动还 ¥800，失去供货机会。',()=>{
+        connect(6,0);stats(0,-8);return '她收下欠条，把送餐的活交给了别人。'
+      })
+    ]];
+    case 'delivery':{
+      const need=p.storm?30:20;
+      return ['开船前十分钟', (p.storm?'山路塌方，临时多来十个孩子。船长喊：「还有谁能再匀十份？」':'二十个孩子排在舷梯旁，苏禾已经把牛奶分好了。')+' 货仓有 '+stockLeft(1)+' 份饭团。可以先关闭窗口，去摆摊里只进货。',[
+        fork('把早餐送到船上','交出 '+need+' 份，获得 '+money(need*12)+'，解锁长期送餐。',()=>{
+          useCrates(1,need);pay('码头试送',need*12);connect(6,18);p.route=true;
+          return '船开了。苏禾发来一份长期订单，以后每月可在摆摊面板交 20 份饭团。'
+        },stockLeft(1)<need?'货不够':''),
+        fork('临时找餐馆补救','自付 ¥180，保住交情，订单转给餐馆。',()=>{
+          pay('临时订餐',-180);connect(6,5);return '孩子们吃上了热饭，船长记下了餐馆的号码。'
+        },insufficient(180)),
+        fork('空手离开','苏禾好感 −20，心情 −10，失去订单。',()=>{
+          connect(6,-20);stats(0,-10);return '汽笛响了。苏禾把自己的早餐掰成几块，没再看我。'
+        })
+      ]];
+    }
+
     case 'crossing':return ['雨夜的两份邀请','便利店老板发来消息，今晚急缺人手。偏偏这时候，街对面的摄影夜校也空出了最后一个名额。',[
       fork('去便利店顶夜班','拿到 ¥1,200，健康 −8。老板会记住这次人情。',()=>{
         pay('夜班报酬',1200);s.totalEarned+=1200;stats(-8,-3);schedule('stall',3);
@@ -152,7 +199,7 @@ function chooseStory(index){
   if(!item||item.lock)return;
   const p=storyState();
   if(node.key==='crossing')p.started=true;
-  else p.queue.shift();
+  else p.queue.splice(p.queue.indexOf(node),1);
   const msg=item.run();
   p.choices.push({t:s.t,key:node.key,title,choice:item.title,msg});
   milestone('story',msg);log('story',msg,'paths');
