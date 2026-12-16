@@ -49,7 +49,7 @@ function selfPortrait(){
 }
 let talking=0,travelling=false,scrollCenter=null;
 function render(){
- counter=0;callbacks.clear();storyState();initCity();school();streetMarket();saved=save();
+ counter=0;callbacks.clear();storyState();initCity();setupNeighbors();school();streetMarket();saved=save();
  if(inOpening())return renderOpening();
  const c=s.city,h=hour(),day=h>=6&&h<18,isRain=sky().includes('雨');
  const dateInfo=date(),map=$('game'),messages=unread(),headline=messages.find(m=>m.id>=0)||messages[0];

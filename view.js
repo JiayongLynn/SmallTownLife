@@ -1,7 +1,9 @@
 function tileArt(index,cls=''){
   return '<span class="atlas '+cls+'" style="--x:'+(index%4*100/3)+'%;--y:'+(Math.floor(index/4)*100/3)+'%"></span>';
 }
-function portrait(id){return tileArt(8+id,'portrait')}
+function portrait(id){
+ if(id===8)return '<svg class="portrait" viewBox="0 0 60 60" aria-label="顾川"><rect width="60" height="60" fill="#cf7237"/><path fill="#152942" d="M0 60L6 48 21 41 41 41 56 48 60 60"/><path fill="#ffbd80" stroke="#151a26" stroke-width="2" d="M13 20Q30 5 47 20L44 37 34 46 26 46 16 37Z"/><path fill="#101b2c" d="M11 27Q5 4 30 4T48 28L40 19 16 21ZM17 25l11 2v3l-11-2Zm16 2 10-2v3l-10 2ZM22 37l15-1-7 5Z"/><path fill="#346879" d="M9 17Q10 1 35 5L48 16 58 21 9 20Z"/></svg>';
+ return tileArt(8+id,'portrait')}
 function friendCard(p){
   return '<div class="friend">'+portrait(p.id)+'<div><strong>'+locals[p.id][0]+'</strong> · '+(p.id===s.partner?s.married?'伴侣':'恋人':'朋友')+
   '<small>'+locals[p.id][1]+'</small></div><span class="affinity">'+icon('heart')+' '+p.love+'</span></div>'

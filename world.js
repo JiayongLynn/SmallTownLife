@@ -141,7 +141,7 @@ function daily(){
   c.nextInvite=day+2+Math.floor(Math.random()*4);
   let ids=locals.map((_,i)=>i).filter(i=>c.people[i].away<=day&&c.people[i].trust>=0&&day>=(c.people[i].life?.quiet||0)&&!c.deals.some(d=>d.id===i));
   if(ids.length){
-   const id=pick(ids),key=['walk','ferry','read','meal','ferry','read','walk','set'][id];
+   const id=pick(ids),key=['walk','ferry','read','meal','ferry','read','walk','set','ferry'][id];
    invite(id,key,day*1440+(19+id%4)*60)
   }
  }
