@@ -100,17 +100,28 @@ const datesOut=[
  ['老影院看双人场',58,'电影','散场后你们还在争论最后那个镜头。','一坐两小时，连句话也没说上。']
 ];
 const dateTypes=[[1,3],[3,0],[2,1],[0,2],[3,0],[2,0],[1,2],[0,3],[0,1]];
+const dateLines=[
+ ['下次在车筐里放一束花吧。一路骑，一路掉花瓣。','散场都这么晚了，明早四点我还得去挑花。'],
+ ['你留意到没？最后一幕跟开头用的是同一个机位。','这里太挤了，连你刚才说了什么都听不清。'],
+ ['窗边的人影真好看。别动，我给你画一张。','风把我的速写纸吹进沟里了，下次还是找个室内的地方吧。'],
+ ['这汤底我尝出来了，放了晒干的小虾。','这杯喝完了还得回去站一晚上，我倒想先吃点东西。'],
+ ['那座桥我小时候走过，电影里竟然还没拆。','我刚从工地出来，能不能找个耳朵清净的地方？'],
+ ['你翻书，我看你翻书。一个下午怎么这么快。','邻桌一直在放短视频，我一行字都没读进去。'],
+ ['骑到坡顶那阵风，闻起来有点像晒过的咖啡豆。','我今天已经做了八十杯手冲了……'],
+ ['老板敲锅的节拍真好听，我录了几秒。','这片子我巡演路上看过三遍。其实我更想听你说说话。'],
+ ['发现没有？这家摊用的是我送来的那批面粉。','今天在码头搬了一天货，腿真蹬不动了。']
+];
 function dateOptions(i){
  const b=biography(i),[like,dislike]=dateTypes[i];
  return '<h3>一起出去 · '+sky()+'</h3>'+note('偏爱'+datesOut[like][2]+'。天气不合适、踩到雷点或短期重复安排都可能扣分。')+
- datesOut.map(([title,cost,tag,yes,no],k)=>{
+ datesOut.map(([title,cost,tag,yes],k)=>{
   const repeat=b.lastDate===k&&dayNo()-b.dateDay<7;
   const wet=k===1&&sky().includes('雨');
   const known=(b.dislikes||[]).includes(k);
   return activity(title,tag+' · '+(known?'上次说不喜欢':repeat?'最近去过':wet?'正在下雨':like===k?'对方喜欢':'试试新地方'),k===3?120:60,cost,()=>{
    const bad=repeat||wet||dislike===k;
    const delta=bad?-6:like===k?12:5;
-   const words=repeat?'这周又来这儿？你是不是根本没想过我想去哪？':wet?'下这么大雨，还得骑车回去……':bad?no:yes;
+   const words=repeat?'这周又来这儿？你是不是根本没想过我想去哪？':wet?'下这么大雨，还得骑车回去……':dislike===k?dateLines[i][1]:like===k?dateLines[i][0]:yes;
    if(dislike===k&&!known)(b.dislikes??=[]).push(k);
    b.lastDate=k;b.dateDay=dayNo();
    const prior=b.feeling||0;
