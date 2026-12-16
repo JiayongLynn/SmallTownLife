@@ -127,20 +127,19 @@ function daily(){
  const c=s.city,day=dayNo();
  if(c.lensDay===day)invite(1,'lens',day*1440+21*60);
  c.people.forEach((p,i)=>{
+  neighborDay(i);
   if(p.away===day){post(i,'回到晴海了。还是这儿的海风好闻。');if(friendById(i))send(i,'下车了，什么时候见一面？')}
   if(day<p.next||p.away>day)return;
   p.next=day+14+Math.floor(Math.random()*29);
-  if(Math.random()<.24&&s.partner!==i&&!c.deals.some(d=>d.id===i)){
+  if(day>=(p.life?.quiet||0)&&p.step<3&&Math.random()<.18&&s.partner!==i&&!c.deals.some(d=>d.id===i)){
    post(i,people[i][2]);if(friendById(i))invite(i,'ride',day*1440+20*60);p.away=day+28;
   }else{
-   const ok=s.market!==2||Math.random()<.4||p.trust>=25;
-   p.earn+=ok?500:-200;p.step=clamp(p.step+(ok?1:-1),0,3);
-   post(i,!ok?'最近生意不好。又得重新找活了。':p.step===1?people[i][1]:p.step===2?people[i][3]:p.step===3&&p.earn>=2000?'给自己放一天假，明天继续。':people[i][4])
+   moveNeighbor(i);
   }
  });
  if(day>=c.nextInvite&&c.deals.length<2){
   c.nextInvite=day+2+Math.floor(Math.random()*4);
-  let ids=locals.map((_,i)=>i).filter(i=>c.people[i].away<=day&&c.people[i].trust>=0&&!c.deals.some(d=>d.id===i));
+  let ids=locals.map((_,i)=>i).filter(i=>c.people[i].away<=day&&c.people[i].trust>=0&&day>=(c.people[i].life?.quiet||0)&&!c.deals.some(d=>d.id===i));
   if(ids.length){
    const id=pick(ids),key=['walk','ferry','read','meal','ferry','read','walk','set'][id];
    invite(id,key,day*1440+(19+id%4)*60)
