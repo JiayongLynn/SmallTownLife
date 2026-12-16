@@ -21,6 +21,7 @@ function shopPage(){
       shop.rep=clamp(shop.rep+25);return doAction('shop','做了一场促销，口碑升至 '+shop.rep+'。')
     },shop.rep>=100?'口碑已满':'')+opt('转让店铺','收回开店成本的 35%。',money(salvage()),go('sellShop'));
 };
+panels.shop=shopPage;
 names.sellShop='转让店铺';
 panels.sellShop=()=>note('转让后停止营业，设备和装修一并转让。')+mainBtn('确认转让 · '+money(salvage()),()=>{
   pay('转让店铺',salvage());s.shop=null;finish(doAction('shop','与店铺告别，收回部分投入。'))
