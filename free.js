@@ -36,7 +36,7 @@ function drawRivals(){
   if(!s.t)rivals['0-0']={type:0,price:9,floor:5,left:10,round:0};
   return rivals;
 }
-function rivalAt(v,i){return streetMarket().rivals[v+'-'+i]}
+function rivalAt(v,i){const r=streetMarket().rivals[v+'-'+i];return r&&s.city?.capital?.shops[r.type]?undefined:r}
 function addCrates(i,q,cost){
   (s.crateCost??=[])[i]=inventoryCost(i)+cost;
   (s.crates??=[])[i]=stockLeft(i)+q;

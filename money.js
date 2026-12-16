@@ -1,6 +1,6 @@
  panels.wallet=()=>{
   const list=bills();
-  let html=box(row('钱包余额','<b class="num largeNum">'+money(s.cash)+'</b>')+row('股票市值',money(holdings()))+row('房产净值',money(equity()))+row('店铺转让价',money(salvage()))+row('<b>净资产</b>','<b>'+money(net())+'</b>'));
+  let html=mini('晴海财富榜 · 入股与收购',go('wealth'))+box(row('生意股权',money(businessAssets()))+row('钱包余额','<b class="num largeNum">'+money(s.cash)+'</b>')+row('股票市值',money(holdings()))+row('房产净值',money(equity()))+row('店铺转让价',money(salvage()))+row('<b>净资产</b>','<b>'+money(net())+'</b>'));
   html+='<h3>本月底固定收支</h3>'+box(list.map(([k,n])=>row(k,amount(n))).join('')+row('<b>预计结余</b>',amount(forecast())))+note('店铺盈亏和突发开支另计。可用余额为负时，下月收取 1% 欠款利息，健康和心情也会下降。');
   return html+'<h3>最近流水</h3>'+box(s.ledger.slice(-60).reverse().map(({t,label,n})=>row('<small>'+stamp(t)+' · '+label+'</small>',amount(n))).join(''));
 };
@@ -27,7 +27,7 @@ panels.sellShop=()=>note('转让后停止营业，设备和装修一并转让。
 })+mini('继续经营',go('shop'));
 panels.house=()=>{
   const intro=note('本月房价 '+direction(s.houseChange)+' · 钱包 '+money(s.cash)+'。房价随经济波动，贷款余额不会随房价下调。');
-  if(!s.home)return intro+note('买房后免租金，物业费每月 ¥240。首付 20%，贷款 20 年，月息 0.3%，等额本金。')+
+  if(!s.home)return intro+note('买房后免租金，豪宅每月心情 +5，钱包连续三个月为负将按八折拍卖。首付 20%，贷款 20 年，月息 0.3%，等额本金。')+
     homes.map(([name],id)=>{
       const price=value(id),down=round(price*.2),loan=price-down;
       function buy(full){
@@ -37,7 +37,7 @@ panels.house=()=>{
         const msg='买下了'+name+'，终于有了自己的家。';
         milestone('house',msg);finish(doAction('house',msg,0,18));
       }
-      return box(row('<b>'+name+'</b>',money(price))+note('首月还款 '+money(Math.ceil(loan/240)+round(loan*.003))+' · 办理需要 2 小时')+
+      return box(row('<b>'+name+'</b>',money(price))+note('月物业费 '+money(estateFee(id))+' · 首月还款 '+money(Math.ceil(loan/240)+round(loan*.003))+' · 办理需要 2 小时')+
         '<div class="flex">'+mini('首付 '+money(down),()=>buy(false),!!reason(1,down))+mini('全款 '+money(price),()=>buy(true),!!reason(1,price))+'</div>')
     }).join('');
   const {id,loan,left}=s.home;

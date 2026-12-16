@@ -5,7 +5,7 @@ const jobs = [
   ['产品经理', 9200, 50], ['创意总监', 13800, 75]
 ];
 const shops = [['早餐摊', 8500, 3200], ['花店', 26000, 6100], ['海景咖啡馆', 68000, 11200]];
-const homes = [['老街小公寓', 260000], ['河畔两居室', 525000], ['山海小别墅', 1060000]];
+const homes = [['老街小公寓', 260000], ['河畔两居室', 525000], ['山海小别墅', 1060000], ['灯塔海景大宅',3600000], ['云岬庄园',12000000]];
 // 前三只保留旧存档的顺序。每个行业都有两家公司，波动率是月度参数。
 const stocks = [
   ['海湾电力',16,.05,'能源'],['晴海百货',32,.10,'消费'],['星云科技',65,.17,'科技'],
@@ -173,7 +173,7 @@ function bond(){return s.contacts.find(p=>p.id===s.partner)}
 function holdings(){return s.shares.reduce((total,x)=>total+x.price*x.qty,0)}
 function value(i){return round(homes[i][1]*s.houseIndex)}
 function equity(){return s.home?value(s.home.id)-s.home.loan:0}
-function net(){return s.cash+holdings()+equity()+salvage()}
+function net(){return s.cash+holdings()+equity()+salvage()+businessAssets()}
 function salary(){return s.job<0?0:jobs[s.job][1]+s.raise}
 function salvage(){return s.shop?round(shops[s.shop.id][1]*.35):0}
 function childAge(t){return Math.floor((s.t-t)/12)}
@@ -336,6 +336,7 @@ function nextMonth(){
   log('wallet',date(prev).month+' 月固定收支合计 '+signed(total)+'。','wallet');
   let stop=marketTick();
   if(s.shop)stop=shopTick()||stop;
+  stop=wealthTick()||stop;
   const bad=s.market===2,age=date().age;
   stats((s.city?s.city.energy>=50?2:0:s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.city?s.city.energy>=80?2:0:s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
   if(s.job>=0){

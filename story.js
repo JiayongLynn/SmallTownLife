@@ -207,6 +207,7 @@ function chooseStory(index){
   return msg;
 }
 function ending(){
+  if(s.hp&&s.city&&net()>=10000000&&standings()[0].i===-1)return ['晴海首富','当年算着零钱交房租的人，如今成了晴海最富有的人。'];
   if(!s.hp)return ['没等到的天亮','身体先一步撑不住了。手记最后一页，还写着下个月的打算。'];
   if(s.married&&bond()?.love>=60)return ['两个人的灯塔','风浪过去了，还有人愿意跟你聊起第一场雨。'];
   if(s.shop&&s.shop.total>0)return ['街角的招牌','当年在街边看人做生意，如今你的店也成了熟客认路的地标。'];
