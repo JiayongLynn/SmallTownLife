@@ -112,7 +112,7 @@ function openPanel(id){
 }
 popup.addEventListener('input',previewStall);
 const panels={};
-panels.work=()=>{
+panels.sideJobs=()=>{
   const job=s.job,age=date().age;
   let html=job<0?note(age>=60?'退休后可以接零工或自己经营店铺。':'入职当月就能领到工资。每月自动上班，健康和心情太差更容易被解雇。'):box(row('<b>'+jobs[job][0]+'</b>',money(salary())+' / 月')+note('已任职 '+s.months+' 个月，每满一年有机会加薪。'));
   html+=choice('接一班零工','立即到账 '+money(165+s.skill*2)+' · 健康 −5 · 心情 −3',360,0,()=>{
@@ -123,19 +123,6 @@ panels.work=()=>{
     const n=round(salary()*.045);pay('加班奖金',n);s.totalEarned+=n;
     return doAction('work','加班到深夜，拿到 '+money(n)+' 奖金。',-7,-5,1)
   },s.hp<8?'先休息':'');
-  if(age<60){
-    html+='<h3>'+(job<0?'找份正式工作':'换份工作')+'</h3>';
-    jobs.forEach(([name,wage,req],i)=>{
-      if(i===job)return;
-      const chance=i===0&&s.market!==2?100:clamp(78+(s.skill-req)*2+(s.market===2?-30:s.market===1?10:0),20,98);
-      html+=choice('应聘'+name,'月薪 '+money(wage)+' · 录用率 '+chance+'%',90,0,()=>{
-        if(Math.random()*100>=chance)return doAction('work','没通过'+name+'面试，心情 −4。',0,-4);
-        s.job=i;s.months=s.raise=0;
-        const msg='入职成为'+name+'，月薪 '+money(wage)+'。';
-        milestone('work',msg,'job'+i);return doAction('work',msg,0,6);
-      },s.skill<req?'需能力 '+req:'');
-    });
-  }
   if(job>=0)html+=opt('主动辞职','将失去本月工资，也没有补偿。','辞职',()=>{s.job=-1;s.raise=s.months=0;finish(doAction('work','辞去了工作，给自己放个假。',0,6))});
   return html;
 };

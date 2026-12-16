@@ -105,7 +105,7 @@ function offerNumbers(place,item,qty,price,help){
   const crowd=place===m.place?1.4:place===m.closed?.5:1;
   const hot=item===m.item?1.5:1;
   const flow=[1,1.25,.68][s.market]*climate*crowd*hot*Math.max(.35,.8**visits);
-  const base=55*flow*fit[goods[item][3]]*(1+s.skill/240)*(help?1.35:1);
+  const base=55*(goods[item][3]<2?1+recordFor(0).skill/500:1)*flow*fit[goods[item][3]]*(1+s.skill/240)*(help?1.35:1);
   const demand=n=>round(base*Math.min(2,Math.pow(usual/n,1.9)));
   const rival=rivalAt(place,item);
   function split(rate){
@@ -132,6 +132,7 @@ function sellBatch(place,item,qty,price,friend,rate=.48+Math.random()*1.04){
   const rival=rivalAt(place,item),otherSold=o.split(rate)[1];
   if(rival)rival.left-=otherSold;
   addCrates(item,o.buy,o.buy*o.cost);
+  if(sold){gainField(2);if(goods[item][3]<2)gainField(0)}
   const margin=revenue-Math.floor(f?revenue*.15:0)-o.fee-useCrates(item,sold);
   const remaining=stockLeft(item);
   delete s.stallDraft;

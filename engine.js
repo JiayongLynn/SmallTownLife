@@ -200,6 +200,7 @@ function trade(i,qty){
   const basis=x.cost;
   x.cost=qty>0?x.cost+cost:round(x.cost*(x.qty+qty)/x.qty);
   x.qty+=qty;
+  if(qty<0&&school().tradeMonth!==s.t){s.school.tradeMonth=s.t;gainField(4)}
   if(qty<0)s.exchange.realized+=-cost-(basis-x.cost);
   const label=(qty>0?'买入':'卖出')+stocks[i][0]+' '+Math.abs(qty)+' 股';
   pay(label,-cost);
@@ -338,7 +339,7 @@ function nextMonth(){
   const bad=s.market===2,age=date().age;
   stats((s.city?s.city.energy>=50?2:0:s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.city?s.city.energy>=80?2:0:s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
   if(s.job>=0){
-    s.years++;s.months++;s.totalEarned+=salary();
+    gainField(pathsByJob[s.job][0],3);s.years++;s.months++;s.totalEarned+=salary();
     if(age>=60){
       log('work','正式退休，今后每月可领取退休金。');milestone('work','告别职场，迎来退休。');
       s.job=-1;s.raise=0;stop=true;

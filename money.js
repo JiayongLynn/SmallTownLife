@@ -104,6 +104,6 @@ panels.new=()=>note('重新开始会替换当前自动进度，保留手动存�
 panels.end=()=>box('<h3>'+ending()[0]+'</h3>'+note(ending()[1]))+'<h3>'+escapeHTML(s.name)+' · '+date().age+' 岁</h3>'+note(s.hp<=0?'健康耗尽，故事停在了这里。':'八十岁这年，你翻开了那本旧手记。')+
   box(row('净资产',money(net()))+row('最高净资产',money(s.peak))+row('最低钱包余额',money(s.low))+row('累计劳动收入',money(s.totalEarned))+row('被解雇',s.laidOff+' 次')+row('朋友与孩子',s.contacts.length+' 位相识，'+s.kids.length+' 个孩子'))+
   mainBtn('再过一次人生',restart)+(load('.backup')?mini('读取手动存档',()=>{s=load('.backup');finish('已读取') }):'')+history(s.record);
-registerPanels();registerChallenge();registerFree();registerCity();render();resume();
+registerPanels();registerChallenge();registerFree();registerCity();registerSchool();render();resume();
 
 
