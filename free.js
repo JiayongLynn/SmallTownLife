@@ -60,7 +60,7 @@ function buyRival(v,i){
 }
 function bid(v,i,price){
   const r=rivalAt(v,i);
-  if(!r?.left||r.round>=3||!Number.isInteger(price)||price<1||price>80)return false;
+  if(!r?.left||!stockLeft(i)||r.round>=3||!Number.isInteger(price)||price<1||price>80)return false;
   const old=r.price;
   r.round++;
   if(price<=old){
@@ -228,7 +228,9 @@ function showRival(v,i){
   const [name,style]=[['阿杰','爱打价格战'],['周姐','喜欢跟价'],['老高','看重利润']][r.type];
   $('rivalInfo').innerHTML=row('<b>'+name+'也卖'+goods[i][0]+'</b>',money(r.price)+' × '+r.left+' 份')+
     note(style+' · 还可喊价 '+(3-r.round)+' 次。'+(r.reply||'低价先卖，同行卖光后客人会回流。'));
-  board.querySelectorAll('.bid').forEach(b=>b.disabled=r.round>=3);
+  const empty=!stockLeft(i);
+  if(empty)$('rivalInfo').innerHTML+=note('没有'+goods[i][0]+'，暂时不能喊价。先点下方「只进货」，也可以直接包下余货。');
+  board.querySelectorAll('.bid').forEach(b=>b.disabled=empty||r.round>=3);
   const buy=board.querySelector('.take');
   const total=r.price*r.left;
   buy.textContent='包下 '+r.left+' 份 · '+money(total)+(total>s.cash?'（还差 '+money(total-s.cash)+'）':' 入库');
