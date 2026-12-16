@@ -199,6 +199,7 @@ function stallValues(){return ['venue','goods','batch','price','helper'].map(k=>
 function rivalAction(action){
   const [v,i,q,p,f]=stallValues(),r=rivalAt(v,i);
   if(!r?.left)return;
+  const before=s.cash,held=stockLeft(i),count=r.left;
   let price=p;
   if(action==='buy'){
     if(!buyRival(v,i))return;
@@ -208,7 +209,17 @@ function rivalAction(action){
   }
   s.stallDraft={place:v,item:i,qty:action==='buy'?Math.min(250,stockLeft(i)):q,price,friend:f};
   const scroll=popup.scrollTop;
-  render();openPanel('stall');popup.scrollTop=scroll;
+  render();openPanel('stall');
+  if(action==='buy'){
+    const receipt=document.createElement('div');
+    receipt.className='box';
+    receipt.setAttribute('role','status');
+    receipt.innerHTML='<b class="green">已包下 '+count+' 份'+goods[i][0]+' · 扣款 '+money(before-s.cash)+'</b>'+
+      row('钱包',money(before)+' → '+money(s.cash))+row('货仓',held+' → '+stockLeft(i)+' 份')+
+      note('已入库。下方数量是本次准备出售的份数，出摊还需付摊租。');
+    popup.querySelector('.content').prepend(receipt);
+    popup.scrollTop=0;
+  }else popup.scrollTop=scroll;
 }
 function showRival(v,i){
   const r=rivalAt(v,i),board=$('competition');
@@ -219,7 +230,9 @@ function showRival(v,i){
     note(style+' · 还可喊价 '+(3-r.round)+' 次。'+(r.reply||'低价先卖，同行卖光后客人会回流。'));
   board.querySelectorAll('.bid').forEach(b=>b.disabled=r.round>=3);
   const buy=board.querySelector('.take');
-  buy.textContent='包下余货入库 · '+money(r.price*r.left);
+  const total=r.price*r.left;
+  buy.textContent='包下 '+r.left+' 份 · '+money(total)+(total>s.cash?'（还差 '+money(total-s.cash)+'）':' 入库');
+  $('rivalInfo').innerHTML+=row('可用 '+money(s.cash),'已有 '+stockLeft(i)+' 份');
   buy.disabled=r.price*r.left>s.cash;
 }
 function previewStall(event){
