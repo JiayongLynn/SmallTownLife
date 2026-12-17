@@ -618,3 +618,36 @@ dialog:has(.exchange) .content{padding:14px}
 .railPins{position:absolute;top:30%;display:grid;gap:24px;justify-items:center;width:100%}
 .railPins button{position:static;transform:none}
 @media(max-height:540px){.railDock p{display:none}.railDock,.railHud{padding:4px 10px}.railPins{gap:6px;display:flex;justify-content:center;top:40%}}
+
+/* 先给操作留出可读宽度，再换行。交易数量和报价使用独立布局。 */
+dialog .flex>.mini,dialog .flex>.primary{flex:1 1 7rem;min-height:44px}
+dialog[data-page="group"] .flex{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))}
+dialog .friend>b,dialog .friend strong,dialog .message b,dialog .person b{white-space:nowrap}
+dialog .friend>small{margin-left:auto;text-align:right}
+dialog .row{flex-wrap:wrap;row-gap:3px}
+dialog .row>span{max-width:100%}
+dialog .row>span:last-child{margin-left:auto;text-align:right}
+.exchange .ticker{display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between;gap:6px}
+.exchange .ticker .num{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;white-space:nowrap}
+.exchange .ticker span:first-child b{display:block;line-height:1.5}
+.exchange .ticker small{margin-top:3px}
+dialog .order .flex:has(#orderQty){display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;gap:6px}
+dialog .order #orderQty{width:100%;min-width:0;min-height:44px}
+dialog .order #orderQty~button:last-child{grid-column:1/-1}
+@media(max-width:720px){
+ dialog .content,dialog .box{grid-template-columns:minmax(0,1fr)}
+ dialog .flex{gap:7px}
+ dialog .flex>.mini,dialog .flex>.primary{padding:9px 7px;line-height:1.4}
+ dialog .option:has(>.cost){flex-wrap:wrap;row-gap:6px}
+ dialog .option:has(>.cost)>span:first-child{flex:1 1 10rem}
+ .city~dialog .option>.cost{max-width:100%;margin-left:auto}
+ dialog .friend{gap:9px}
+ dialog .friend>.portrait{flex-shrink:0}
+ dialog .apps{grid-template-columns:repeat(auto-fit,minmax(5.4rem,1fr));gap:7px}
+ dialog .places{grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
+ dialog .exchange .mini,dialog .exchange .primary{min-height:44px}
+ dialog .predict small{flex-basis:100%}
+ dialog .predict>.mini{flex:1}
+ dialog .exchange .ticker{padding:10px}
+ dialog .tickerGrid{grid-template-columns:repeat(auto-fit,minmax(min(8.2rem,100%),1fr))}
+}
