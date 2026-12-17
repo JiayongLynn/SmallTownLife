@@ -43,7 +43,7 @@ function renderAway(map){
 }
 function cityGuide(i){
  const d=destinations[i],r=railway();
- return allLeases()+researchTrip(i)+box(row(d.name+' · 人脉 '+r.rep[i],money(s.cash))+note('本地人脉能提高议价能力。晴海的邀约照常计时。'))+
+ return duelPanel()+allLeases()+researchTrip(i)+box(row(d.name+' · 人脉 '+r.rep[i],money(s.cash))+note('本地人脉能提高议价能力。晴海的邀约照常计时。'))+
  d.shops.map(([street,label],j)=>mini(street+' · '+label,go('outlet'+j))).join('')+
  choice(d.job,'赚 ¥360，认识本地商户，人脉 +8。',240,0,()=>{
   r.shift=dayNo();r.rep[i]=clamp(r.rep[i]+8);pay(d.job,360);return '收工后拿到了商户的名片。'

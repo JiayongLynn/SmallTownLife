@@ -113,7 +113,7 @@ panels.stock=()=>{
     return btn('<span><b>'+name+'</b><small>'+sector+' · '+companyStatus(j)+(x.qty?' · '+x.qty+'股':'')+'</small></span>'+
       '<span class="num">'+money(x.price)+percent(x)+'</span>',()=>selectStock(j),'ticker'+(i===j?' selected':''));
   }).join('');
-  return '<div class="exchange">'+mini('经营账本 · 本期项目',go('business'))+
+  return '<div class="exchange">'+duelPanel()+mini('经营账本 · 本期项目',go('business'))+
     '<div class="balances"><span>可用 '+money(s.cash)+'</span><span>市值 '+money(holdings())+'</span><span>本月已实现 '+amount(m.realized)+'</span></div>'+
     '<div class="terminal">'+marketNews(m)+orderCard(i,m)+'</div>'+
     '<div class="watchlist"><div class="row"><b>行情筛选</b><small>点选交易 · 涨跌对比上次报价</small></div>'+

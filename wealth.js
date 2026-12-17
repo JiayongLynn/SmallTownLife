@@ -85,7 +85,7 @@ function wealthTick(){
 }
 function wealthPage(){
  const c=capital(),rank=standings();
- let html=groupLink()+businessLink()+roundSummary()+box(row('钱包',money(s.cash))+row('我的净资产 · 第 '+(rank.findIndex(x=>x.i===-1)+1)+' 名',amount(net()))+
+ let html=duelPanel()+groupLink()+businessLink()+roundSummary()+box(row('钱包',money(s.cash))+row('我的净资产 · 第 '+(rank.findIndex(x=>x.i===-1)+1)+' 名',amount(net()))+
  note('每月底按净资产评选首富。计入房产、股票和生意，扣除房贷。')+mini('看房 · 海景豪宅',go('house')));
  html+='<h3>街坊与同行 · 身家</h3>'+box(rank.map(({i,n},j)=>row((j+1)+'　'+(i<0?'<b>你</b>':rankName(i)+' · '+(i>=9?(c.shops[i-9]?'已转店':chains[i-9][1]):roleNow(i))),amount(n))).join(''));
  html+='<h3 id="financeList" style="scroll-margin-top:72px">朋友的生意</h3>'+note('融资期可买 25% 股权。交情、帮忙记录、职业技能影响成交。经营顺利时每月分红，撤单时估值可能跌约三成。退出按股权现值的 95% 结算。');

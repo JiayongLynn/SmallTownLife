@@ -260,7 +260,7 @@ function marketTick(){
   const prev=s.houseIndex;
   s.houseIndex=clamp(prev*(1+(housingCrash?-.16-Math.random()*.15:(Math.random()-.5)*.036+[.002,.012,-.008][s.market])),.32,3.8);
   s.houseChange=s.houseIndex/prev-1;
-  if(s.city)industryMonth();
+  if(s.city){industryMonth();rivalMonth()}
   const project=s.city?projectTick():null;
   let loss=0;
   for(const [i,x] of s.shares.entries()){
