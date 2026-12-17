@@ -49,7 +49,7 @@ function selfPortrait(){
 }
 let talking=0,travelling=false,scrollCenter=null;
 function render(){
- counter=0;callbacks.clear();storyState();initCity();setupNeighbors();school();streetMarket();resolveRent();saved=save();
+ counter=0;callbacks.clear();storyState();initCity();setupNeighbors();if(s.city)offer();school();streetMarket();resolveRent();saved=save();
  if(inOpening())return renderOpening();
  const c=s.city,h=hour(),day=h>=6&&h<18,isRain=sky().includes('雨');
  places.home[0]=names.home=displaced()?(sheltered()?'借住处':'车站长椅'):'我的家';
@@ -242,7 +242,7 @@ function registerCity(){
  };
  panels.chat=conversation;panels.person=personPage;
  panels.phone=()=>{
-  const apps=['work','wallet','wealth','feed','stock','shop','house','family','town','save'];
+  const apps=['work','wallet','business','wealth','feed','stock','shop','house','family','town','save'];
   return rescueLink()+'<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
  };
  names.neighbors='街坊人生';panels.neighbors=neighborhood;

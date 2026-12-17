@@ -103,6 +103,7 @@ function nextQuote(i,guess=0){
     const pressure=(Math.random()-.5)*Math.max(1.6,raw*risk);
     quote(x,raw*(1+move)+pressure);
   });
+  if(s.city){s.shares.forEach((_,j)=>contest(j,false));processStops()}
   m.round++;
   m.last={cue:m.cue,confirmed,event,delta:holdings()-before};
   if(guess){
@@ -199,11 +200,17 @@ function trade(i,qty){
   if(!Number.isInteger(i)||!s.shares[i])return false;
   const x=s.shares[i],cost=qty*x.price;
   if(!Number.isSafeInteger(qty)||!qty||x.qty+qty<0||cost>0&&cost>s.cash)return false;
+  if(s.city&&qty>0&&qty>buyerLimit(i))return false;
   const basis=x.cost;
   x.cost=qty>0?x.cost+cost:round(x.cost*(x.qty+qty)/x.qty);
   x.qty+=qty;
   if(qty<0&&school().tradeMonth!==s.t){s.school.tradeMonth=s.t;gainField(4)}
-  if(qty<0)s.exchange.realized+=-cost-(basis-x.cost);
+  if(s.city)disclosedTrade(i,qty);
+  if(qty<0){
+   const delta=-cost-(basis-x.cost);
+   if(s.city)s.city.stockTotal=(s.city.stockTotal??s.exchange.realized)+delta;
+   s.exchange.realized+=delta;
+  }
   const label=(qty>0?'买入':'卖出')+stocks[i][0]+' '+Math.abs(qty)+' 股';
   pay(label,-cost);
   log('stock',label+'，'+signed(-cost)+'。','stock');
@@ -249,14 +256,19 @@ function marketTick(){
   const prev=s.houseIndex;
   s.houseIndex=clamp(prev*(1+(housingCrash?-.16-Math.random()*.15:(Math.random()-.5)*.036+[.002,.012,-.008][s.market])),.32,3.8);
   s.houseChange=s.houseIndex/prev-1;
+  const project=s.city?projectTick():null;
   let loss=0;
   for(const [i,x] of s.shares.entries()){
     const r=(Math.random()*2-1)*stocks[i][2]+[.008,.034,-.023][s.market]+(crash?-.21-Math.random()*.17:bubble?.17:0);
     const old=x.price;
-    quote(x,(x.raw||x.price)*(1+r));
+    const mandate=x.listing?.mandate;
+    const extra=mandate===1?-.01:mandate===2?(Math.random()<.6?.08:-.11):0;
+    quote(x,(x.raw||x.price)*(1+r+extra+(project?.sector===stocks[i][3]?project.move:0)));
+    if(s.city)contest(i,true);
     loss+=(x.price-old)*x.qty;
   }
   s.exchange=newSession(s.exchange.cue);
+  if(s.city)processStops();
   if(crash&&loss<0)warn('stock','股市暴跌，持仓缩水 '+money(-loss)+'，当前市值 '+money(holdings())+'。');
   if(housingCrash&&s.home)warn('house','房价下跌 '+Math.abs(s.houseChange*100).toFixed(1)+'%，住房贬值 '+money(round(homes[s.home.id][1]*prev)-value(s.home.id))+'。剩余贷款 '+money(s.home.loan)+'。');
   if(crash||bubble||loss)log('stock',(crash?'股市暴跌！':bubble?'股市大涨！':'')+(loss?'持仓市值变化 '+signed(loss)+'。':'查看最新行情。'),'stock');
@@ -269,10 +281,11 @@ function marketTick(){
 function shopTick(){
   const shop=s.shop,[name,,base]=shops[shop.id];
   const accident=Math.random()<.08;
-  const profit=round(base*((Math.random()-.5)*1.55+[.34,.66,-.11][s.market]+shop.rep/170-(accident?1.25:0)));
-  shop.profit=profit;shop.total+=profit;
+  const mode=modeOf(shop),bonus=mode===1?-.15:mode===2?(shop.rep>=35?.55:-.2):0;
+  const profit=round(base*(bonus-shopPressure()+.08*synergies()+((Math.random()-.5)*1.55+[.34,.66,-.11][s.market]+shop.rep/170-(accident?1.25:0))));
+  bookIncome(shop,profit);shop.profit=profit;shop.total+=profit;
   pay(name+'经营',profit);
-  shop.rep=clamp(shop.rep-4);
+  shop.rep=clamp(shop.rep+(mode===1?6:mode===2?-16:-4));
   log('shop',name+(accident?'设备故障，维修后':'本月')+'净收益 '+signed(profit)+'。','shop');
   if(profit < -base*.55)warn('shop',name+'遭遇大额亏损，本月损失 '+money(-profit)+'。'+(accident?'设备故障增加了维修支出。':'客流不足，收入没能覆盖成本。'));
   return profit < -base*.55;
@@ -324,6 +337,7 @@ function checkEnd(){
 }
 function nextMonth(){
   if(s.arrival||inOpening()||s.ended||s.pending!==null)return true;
+  if(s.city){offer();operationRows().forEach(account)}
   resolveRent();
   const bill=bills(),total=forecast(),repay=principal();
   for(const [k,n] of bill)pay(k,n);
@@ -394,6 +408,6 @@ function nextMonth(){
   if(s.hp<=25||s.mood<=20){log('heart','状态不太好，注意休息。','rest');stop=true}
   s.ap=MAX_AP;
   checkEnd();
-  return stop||s.ended;
+  return stop||s.ended||!!s.news?.length;
 }
 

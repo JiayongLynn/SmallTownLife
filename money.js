@@ -1,30 +1,30 @@
  panels.wallet=()=>{
   const list=bills();
-  let html=rescueLink()+(s.city?.hardship?.loan?note('朋友垫款 ¥600 已从净资产扣除。'):'')+mini('晴海财富榜 · 入股与收购',go('wealth'))+box(row('生意股权',money(businessAssets()))+row('钱包余额','<b class="num largeNum">'+money(s.cash)+'</b>')+row('股票市值',money(holdings()))+row('房产净值',money(equity()))+row('店铺转让价',money(salvage()))+row('<b>净资产</b>','<b>'+money(net())+'</b>'));
+  let html=rescueLink()+businessLink()+(s.city?.hardship?.loan?note('朋友垫款 ¥600 已从净资产扣除。'):'')+mini('晴海财富榜 · 入股与收购',go('wealth'))+box(row('生意股权',money(businessAssets()))+row('钱包余额','<b class="num largeNum">'+money(s.cash)+'</b>')+row('股票市值',money(holdings()))+row('房产净值',money(equity()))+row('店铺转让价',money(salvage()))+row('<b>净资产</b>','<b>'+money(net())+'</b>'));
   html+='<h3>本月底固定收支</h3>'+box(list.map(([k,n])=>row(k,amount(n))).join('')+row('<b>预计结余</b>',amount(forecast())))+note('店铺盈亏和突发开支另计。可用余额为负时，下月收取 1% 欠款利息，健康和心情也会下降。');
   return html+'<h3>最近流水</h3>'+box(s.ledger.slice(-60).reverse().map(({t,label,n})=>row('<small>'+stamp(t)+' · '+label+'</small>',amount(n))).join(''));
 };
 function shopPage(){
   const shop=s.shop;
-  if(!shop)return note('可兼顾本职工作，同时经营一家店。每月自动扣除进货、人工和租金，客流不足或设备故障时可能亏损。钱包 '+money(s.cash)+'。')+
+  if(!shop)return businessLink()+note('可兼顾本职工作，同时经营一家店。每月自动扣除进货、人工和租金，客流不足或设备故障时可能亏损。钱包 '+money(s.cash)+'。')+
     shops.map(([name,cost,base],id)=>choice('开一家'+name,'平稳期起步月利润约 '+money(round(base*.34))+'，客流会波动。',480,cost,()=>{
       s.shop={id,rep:0,profit:0,total:0};
       const msg='第一天营业，'+name+'开张了！';
       milestone('shop',msg);return doAction('shop',msg,-3,10)
     })).join('');
-  return box(row('<b>'+shops[shop.id][0]+'</b>','口碑 '+shop.rep+' / 100')+row('上月盈亏',amount(shop.profit))+row('累计经营收益',amount(shop.total)))+
-    note('每月底口碑下降 4 点。经营收益不含开店和推广投入，镇上经济'+weatherNames[s.market]+'。')+
+  return businessLink()+box(row('<b>'+shops[shop.id][0]+'</b>','口碑 '+shop.rep+' / 100')+row('上月盈亏',amount(shop.profit))+row('累计经营收益',amount(shop.total)))+
+    shopStrategy()+
     choice('亲自招呼客人','口碑 +'+(10+Math.floor(s.skill/5))+' · 健康 −4',120,0,()=>{
       shop.rep=clamp(shop.rep+10+Math.floor(s.skill/5));return doAction('shop','记住了几位老顾客的名字，口碑升至 '+shop.rep+'。',-4,2)
     },s.hp<=4?'先休息':shop.rep>=100?'口碑已满':'')+
     choice('做街头推广','口碑 +25',90,600,()=>{
-      shop.rep=clamp(shop.rep+25);return doAction('shop','做了一场促销，口碑升至 '+shop.rep+'。')
+      account(operationRows()[0]).fees+=600;shop.rep=clamp(shop.rep+25);return doAction('shop','做了一场促销，口碑升至 '+shop.rep+'。')
     },shop.rep>=100?'口碑已满':'')+opt('转让店铺','收回开店成本的 35%。',money(salvage()),go('sellShop'));
 };
 panels.shop=shopPage;
 names.sellShop='转让店铺';
 panels.sellShop=()=>note('转让后停止营业，设备和装修一并转让。')+mainBtn('确认转让 · '+money(salvage()),()=>{
-  pay('转让店铺',salvage());s.shop=null;finish(doAction('shop','与店铺告别，收回部分投入。'))
+  closeBook(s.shop,salvage());pay('转让店铺',salvage());s.shop=null;finish(doAction('shop','与店铺告别，收回部分投入。'))
 })+mini('继续经营',go('shop'));
 panels.house=()=>{
   const intro=note('本月房价 '+direction(s.houseChange)+' · 钱包 '+money(s.cash)+'。房价随经济波动，贷款余额不会随房价下调。');

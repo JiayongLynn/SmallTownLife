@@ -85,7 +85,7 @@ function marketNews(m){
 }
 function orderCard(i,m){
   const [name,,risk,sector]=stocks[i],x=s.shares[i];
-  const max=Math.max(0,Math.floor(s.cash/x.price));
+  const max=Math.max(0,Math.min(buyerLimit(i),Math.floor(s.cash/x.price)));
   const qty=Math.min(10,max||x.qty||1);
   const guess=m.round<sessions?'<div class="predict">'+
     '<small>猜下一轮 · 连中 '+m.streak+' 次<br>'+(m.rewarded?'本月已领取奖励':'连中 3 次心情 +5')+'</small>'+
@@ -98,7 +98,7 @@ function orderCard(i,m){
     '<small>可买 '+max+' 股'+(x.qty?' · 均价 ¥'+(x.cost/x.qty).toFixed(2):'')+' · <span id="orderValue">总价 '+money(qty*x.price)+'</span></small>'+
     '<div class="flex"><input aria-label="'+name+'股数" type="number" min="1" step="1" id="orderQty" value="'+qty+'">'+
     mini('买入',()=>executeOrder(i,1),!max)+mini('卖出',()=>executeOrder(i,-1),!x.qty)+mini('清仓',()=>executeOrder(i,-1,true),!x.qty)+'</div>'+
-    guess+'</section>';
+    boardPanel(i)+tradingTools(i)+guess+'</section>';
 }
 popup.addEventListener('input',e=>{
   if(e.target.id!=='orderQty')return;
@@ -112,7 +112,7 @@ panels.stock=()=>{
     return btn('<span><b>'+name+'</b><small>'+sector+(x.qty?' · '+x.qty+'股':'')+'</small></span>'+
       '<span class="num">'+money(x.price)+percent(x)+'</span>',()=>selectStock(j),'ticker'+(i===j?' selected':''));
   }).join('');
-  return '<div class="exchange">'+
+  return '<div class="exchange">'+mini('经营账本 · 本期项目',go('business'))+
     '<div class="balances"><span>可用 '+money(s.cash)+'</span><span>市值 '+money(holdings())+'</span><span>本月已实现 '+amount(m.realized)+'</span></div>'+
     '<div class="terminal">'+marketNews(m)+orderCard(i,m)+'</div>'+
     '<div class="watchlist"><div class="row"><b>全部行情</b><small>点选交易 · 涨跌对比上次报价</small></div>'+
