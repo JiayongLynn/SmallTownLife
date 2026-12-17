@@ -22,25 +22,27 @@ function wealthTick(){
   const rate=c.shops[id] ? .002 : Math.random()*.06-(bad?.05:.018);
   c.reserves[id]=Math.max(-round(cost*.8),c.reserves[id]+round(cost*rate))
  });
+ fundingTick();
  let stop=false;
  c.firms.forEach((f,i)=>{
   const p=s.city.people[i],b=biography(i),level=p.step;
-  const shock=Math.random()<(bad?.11:.025)*(f.pivot===1?2:f.pivot===2?.5:1);
+  const shock=Math.random()<(bad?.047:.012)*(f.pivot===1?2:f.pivot===2?.5:1);
   const income=[-450,550,2100,6200][level];
   f.savings=Math.max(-50000,f.savings+round(income*(.5+Math.random()))-(shock?6000:0));
   const old=f.value;
-  const growth=[-.15,-.06,.014,.048][level]+(Math.random()-.5)*.12-(bad?.05:0);
-  f.value=Math.min(30000000,Math.max(0,round(old*(shock?.45:1+growth)+[0,0,950,3200][level])));
+  const growth=[-.045,-.018,.006,.017][level]+(Math.random()-.5)*.105-(bad?.021:0)+(s.market===1?.009:0);
+  f.value=Math.min(30000000,Math.max(0,round(old*(shock?.68:1+growth)+[0,0,350,850][level]+(level>=2&&f.established?Math.max(0,mandates[i][2]-old)*.045:0))));
   if(shock&&old>25000){
    const msg='大客户撤单，赔了违约金。接下来得先找份工撑住。';
    b.fund=-900;p.step=0;b.failures++;memory(i,msg);post(i,msg);
    if(f.owned)send(i,msg+' 你手里那份现在值 '+money(stake(f))+'。','wealth');
   }
   if(f.owned){
-   const mode=modeOf(f),normal=shock||f.refit?0:round(old*[0,0,.004,.012][level]*ownership(f)/25*(f.pivot===1?1.4:f.pivot===2?.85:1));
+   const mode=modeOf(f),normal=shock||f.refit||f.suspended===s.t?0:round(old*[0,0,.004,.012][level]*ownership(f)/100*(f.pivot===1?1.4:f.pivot===2?.85:1));
    f.refit=false;
-   f.last=mode===1?round(normal*1.8):mode===2?0:normal;
-   f.value=clamp(f.value+(mode===2?normal*5:normal-f.last),0,30000000);
+   const gross=mode===1?round(normal*1.8):mode===2?0:normal;
+   f.last=round(gross*oversight(f));
+   f.value=clamp(f.value+(mode===2?round(normal*oversight(f)):normal-gross),0,30000000);
    bookIncome(f,f.last);ventures().dividends+=f.last;
    if(f.last)pay(sender(i)+'分红',f.last)
   }else f.refit=false;
@@ -83,18 +85,18 @@ function wealthTick(){
 }
 function wealthPage(){
  const c=capital(),rank=standings();
- let html=businessLink()+box(row('钱包',money(s.cash))+row('我的净资产 · 第 '+(rank.findIndex(x=>x.i===-1)+1)+' 名',amount(net()))+
+ let html=businessLink()+roundSummary()+box(row('钱包',money(s.cash))+row('我的净资产 · 第 '+(rank.findIndex(x=>x.i===-1)+1)+' 名',amount(net()))+
  note('每月底按净资产评选首富。计入房产、股票和生意，扣除房贷。')+mini('看房 · 海景豪宅',go('house')));
  html+='<h3>街坊与同行 · 身家</h3>'+box(rank.map(({i,n},j)=>row((j+1)+'　'+(i<0?'<b>你</b>':rankName(i)+' · '+(i>=9?(c.shops[i-9]?'已转店':chains[i-9][1]):roleNow(i))),amount(n))).join(''));
- html+='<h3>朋友的生意</h3>'+note('向朋友买下 25% 股权。经营顺利时每月分红，遇到撤单可能跌去一半。退出按股权现值的 95% 结算。');
- c.firms.forEach((f,i)=>{
-  const b=biography(i),p=s.city.people[i],price=f.owned?stake(f):round(f.value*.25),name=sender(i);
-  const lock=b.split||b.dispute?'有纠纷':!friendById(i)||p.trust<0?'先建立交情':p.step<2||price<500?'尚未开业':p.away>dayNo()?'暂时离镇':'';
+ html+='<h3 id="financeList" style="scroll-margin-top:72px">朋友的生意</h3>'+note('融资期可买 25% 股权。交情、帮忙记录、职业技能影响成交。经营顺利时每月分红，撤单时估值可能跌约三成。退出按股权现值的 95% 结算。');
+ c.firms.map((f,i)=>({f,i})).sort((a,b)=>Number(!!b.f.round)-Number(!!a.f.round)).forEach(({f,i})=>{
+  const deal=roundOffer(f,i),price=f.owned?stake(f):deal.price,name=sender(i);
+  const lock=deal.lock;
   if(f.owned){const b=account(['firm',f,name,0]);html+=box(row(name+' · '+ownership(f)+'%','累计分红 '+money(b.paid))+mini('增持与改建',go('business')))}
   html+=f.owned?choice('转让 · '+name,'上月分红 '+money(f.last||0)+' · 到手 '+money(round(price*.95)),30,0,()=>{
-   closeBook(f,round(price*.95));delete f.book;f.owned=false;f.percent=0;pay('股权转让',round(price*.95));memory(i,'你把手里的股份转给了新股东。');return '转让款已到账。'
-  }):choice('入股 · '+name,roleNow(i)+' · 估值 '+money(f.value),60,price,()=>{
-   f.owned=true;f.percent=25;f.purchase=s.t;f.savings+=price;f.last=0;
+   f.reopen=s.t+6;f.established=true;closeBook(f,round(price*.95));delete f.book;f.owned=false;f.percent=0;pay('股权转让',round(price*.95));memory(i,'你把手里的股份转给了新股东。');return '转让款已到账。'
+  },underwriting().case?.id===i?'请先处理急事':''):choice('入股 · '+name,roleNow(i)+' · '+deal.text,60,price,()=>{
+   acceptRound(f,i,price);f.owned=true;f.percent=25;f.purchase=s.t;f.savings+=price;f.last=0;
    const msg='你买下了'+name+'手里四分之一的股份。';
    memory(i,msg);milestone('shop',msg);send(i,'款收到了。月底有赚头，咱们一起分。','wealth');return msg
   },lock)

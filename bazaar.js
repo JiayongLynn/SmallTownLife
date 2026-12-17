@@ -11,6 +11,8 @@ function inboxTasks(){
   if(b.dispute)add(i,'合伙款有争议 · 待对账',Infinity)
  });
  for(const p of townLife().pairs)if(p.invite===s.t&&p.stage===3)add(p.a,'和'+sender(p.b)+'的婚礼 · 本月',now()+(monthDays()-c.day+1)*1440,go('circles'));
+ const issue=c.capital?.funding?.case;
+ if(issue)add(issue.id,'持股公司急事 · 本月底前处理',now()+(monthDays()-c.day+1)*1440,go('business'));
  const order=c.bazaar?.order;
  if(order&&order.until>=now())add(-2,(order.accepted?'待送货':'待接单')+' · '+order.source+' · '+goods[order.i][0]+' × '+order.count+' · '+(dayNo()<order.start?'明天':'今天')+clockText(order.until),order.until,go('stall'));
  return tasks.sort((a,b)=>a.when-b.when)

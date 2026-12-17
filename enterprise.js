@@ -54,7 +54,7 @@ function switchMode(x,k){
  const top=popup.scrollTop;x.book.mode=k;render();openPanel('business');popup.scrollTop=top
 }
 const plans={
- firm:[['按股分红','正常营业时每持有 25%，按上月公司估值的 0.4% 或 1.2% 分红，停业不分。'],['多分现金','分红 ×1.8，额外分红从公司估值扣除，影响以后分红。'],['留利扩张','不拿现金，分红用于扩张，公司估值增加这笔钱的 5 倍。']],
+ firm:[['按股分红','正常营业时按上月持股份额价值的 0.4% 或 1.2% 分红，停业不分。'],['多分现金','分红 ×1.8，额外分红从公司估值扣除，影响以后分红。'],['留利扩张','不拿现金，分红用于扩张，管理费扣除后等额增加公司估值。']],
  shop:[['日常经营','每月口碑 −4，正常客流。'],['社区会员','每月拿出基础营收的 15% 维护熟客，口碑净增 6，逐月提高利润。'],['接团购','口碑至少 35 时多赚基础营收的 55%，否则少赚 20%。每月消耗 16 口碑。']],
  chain:[['原班经营','每月可能损失估值的 16%。'],['保底出租','每月收估值的 0.8%，免经营亏损，不能为项目供货。'],['连锁扩张','月盈亏放大至 1.7 倍，估值上限升至原价两倍，跌破原价 45% 仍会清盘。']]
 };
@@ -80,7 +80,7 @@ function settleTender(q){
   rival.heat=clamp(rival.heat+(won?1:-1),0,5);
   rival.cash=Math.max(0,rival.cash+round(q.bid*(won?-.12:.22)));
  }
- for(const f of capital().firms)if(q.bid&&q.response!=='exit'&&f.owned&&f.pivot===1&&!f.refit)f.value=Math.min(30000000,round(f.value*(won?1.15:.85)));
+ for(const f of capital().firms)if(q.bid&&q.response!=='exit'&&f.owned&&f.pivot===1&&!f.refit)f.value=clamp(f.value+(won?1:-1)*Math.min(round(f.value*.08),round(q.bid*.18)),0,30000000);
  const reply=a[won?5:6],sector=a[1];
  let msg=a[0]+' · '+reply;
  if(q.bid){
@@ -151,14 +151,14 @@ function synergies(){
 }
 function controlPanel(f,i,b){
  const pct=ownership(f),p=s.city.people[i],love=friendById(i)?.love||0,name=sender(i);
- let html=note(opponent(i).name+'竞购加价 '+rivalTerms(i)+'%（已计入报价）')+'<h3>'+companyName(i,f)+' · '+pct+'%</h3>'+note('控股线 51% · 原股东保留 '+(100-pct-(f.block||0))+'%。每月可增持一次，报价随估值、交情和经营压力变化。');
+ let html=note(opponent(i).name+'竞购加价 '+rivalTerms(i)+'%（已计入报价）')+'<h3>'+companyName(i,f)+' · '+pct+'%</h3>'+note('控股线 51% · 原股东保留 '+(100-pct-(f.block||0))+'%。每四个月可增持一次，报价随估值、交情和经营压力变化。');
  if(pct<100){
   const extra=Math.min(15,100-pct),control=pct<51&&pct+extra>=51;
   const rival=opponent(i),blocked=Math.max(0,(f.block||0)+pct+extra-100);
   const premium=clamp(10+rivalTerms(i)+(blocked?22:0)+(control?20:0)+(pct>=70?12:0)-Math.floor(love/5)-(p.step<2?15:0),-10,45);
   const price=Math.max(1,round(f.value*extra/100*(1+premium/100)));
   const reluctant=love<35&&p.step>=2&&pct+extra>=51;
-  const lock=f.purchase===s.t?'下月再谈':f.refit?'改造中':biography(i).split||biography(i).dispute?'合作破裂':p.away>dayNo()?'暂时离镇':f.value<2000?'暂停交易':'';
+  const lock=underwriting().case?.id===i?'先处理急事':s.t<(f.purchase??-4)+4?'持有满四个月再谈':pct+extra>=51&&love<50&&!qualified(i)?'控股需交情 50 或专长':f.refit?'改造中':biography(i).split||biography(i).dispute?'合作破裂':p.away>dayNo()?'暂时离镇':f.value<2000?'暂停交易':'';
   const buy=(cost,force)=>choice('增持到 '+(pct+extra)+'%'+(control?' · 取得控股权':''),force?'额外溢价 30%，交情 −8。':(premium>=0?'溢价 ':'折价 ')+Math.abs(premium)+'% · 资金支付给原股东。',90,cost,()=>{
    opponent(i).heat=Math.min(5,opponent(i).heat+1);f.percent=pct+extra;
    const payout=round(cost*blocked/extra);
@@ -169,6 +169,7 @@ function controlPanel(f,i,b){
   if(f.block)html+=note(rival.name+'已持有 '+f.block+'%。'+(blocked?'这笔交易要从对手手中回购，报价已含溢价。':'继续观望可能被抢先。'));
   html+=reluctant?note(name+'：“这摊生意我做了这么久，想让我放手，得再加价。” 交情到 35 可正常谈。')+buy(round(price*1.3),true):buy(price,false)
  }
+ if(underwriting().case?.id===i)return html+note('急事处理后才能调整股权或改建。');
  if(pct<51)return html+note('控股后可改建为'+pivots[i].join('或')+'。');
  if(f.refit)return html+note('装修中，本月底停发一次分红。');
  html+=note('改造当月停发分红，流失 10% 估值。交情低于 50 时强行转型会让原老板失望。');
@@ -186,7 +187,7 @@ function controlPanel(f,i,b){
 }
 function operatingPage(){
  const v=ventures(),ops=operationRows();
- let html=box(row('钱包',money(s.cash))+row('朋友分红累计',amount(v.dividends))+row('项目累计净收益',amount(v.profit||0))+row('供应企业',synergies()+' 家')+
+ let html=roundSummary()+box(row('钱包',money(s.cash))+row('朋友分红累计',amount(v.dividends))+row('项目累计净收益',amount(v.profit||0))+row('供应企业',synergies()+' 家')+
  note('旧档从保留的流水起算。退出净盈亏含现金收益、费用及预计转让款，项目另计。'))+
  '<div class="flex">'+mini('入股与收购',go('wealth'))+mini('团队与分店',go('team'))+mini('开店',go('shop'))+mini('股市',go('stock'))+'</div>';
  if(ops.length)html+=box(ops.map(r=>row(r[2]+(r[0]==='firm'?' '+ownership(r[1])+'%':''),amount(account(r).paid))).join('')+note('以上为累计分红或经营盈亏。')+mini('管理持股和门店',()=>popup.querySelector('#operations').scrollIntoView()));
@@ -355,7 +356,7 @@ function rivalStores(){
   }
  }
  c.firms.forEach((f,i)=>{
-  if(!f.owned||ownership(f)>=51||f.purchase===s.t-1||f.value<2000||(f.block||0)>=45)return;
+  if(!f.owned||ownership(f)>=51||f.purchase===s.t-1||f.value<2000||(f.block||0)+ownership(f)+15>100||(f.block||0)>=55)return;
   const buyer=opponent(i),price=round(f.value*.15);
   if(buyer.cash>=price&&Math.random()<.45){
    buyer.cash-=price;f.savings+=price;f.block=(f.block||0)+15;
