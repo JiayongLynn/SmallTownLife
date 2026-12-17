@@ -147,6 +147,7 @@ function sellBatch(place,item,qty,price,friend,rate=undefined,mode=0){
   m.visits[key]=(m.visits[key]||0)+1;
 
   stats(-5,margin>=0?4:-4,1);
+  recordStreet(place,item,sold,price);
   const msg='在'+venues[place][0]+'卖了 '+sold+' 份'+o.name+'，净'+(margin<0?'亏':'赚')+money(Math.abs(margin))+'。';
   log('shop',msg,'stall');
   if(margin>0)milestone('shop','第一次靠摆摊赚钱。','street');
@@ -171,7 +172,7 @@ function registerFree(){
   const field=(label,html)=>'<label>'+label+html+'</label>';
   panels.stall=()=>{
     const prev=s.stallDraft||s.lastStall||{};
-    return mini('市集承包 · 招商与供货',go('fair'))+note(weather()+' · 经济'+weatherNames[s.market]+' · 可用 '+money(s.cash)+' · '+clockText(now()))+
+    return wholesaleCard()+mini('市集承包 · 招商与供货',go('fair'))+note(weather()+' · 经济'+weatherNames[s.market]+' · 可用 '+money(s.cash)+' · '+clockText(now()))+
     (s.plot?.route?opt('末班船 · 每月送餐','交 20 份饭团，收 ¥240。',s.plot.sent===s.t?'本月已送':stockLeft(1)<20?'库存不足':'交货',()=>{
       useCrates(1,20);s.plot.sent=s.t;pay('末班船送餐',240);render();openPanel('stall');notify('苏禾已签收，收到 ¥240');
     },s.plot.sent===s.t||stockLeft(1)<20):'')+
@@ -199,7 +200,7 @@ function registerFree(){
     const x=s.lastStall;
     return box(row('本次利润',amount(x.margin))+row('现金变动',amount(x.profit))+row(goods[x.item][0]+' · 售出',x.sold+' / '+x.qty+' 份')+
       row('进货和摊租',amount(-x.capital))+row('营业额',amount(x.revenue))+(x.friend>=0?row('朋友分成',amount(-x.share)):'')+row('钱包余额',money(s.cash)))+
-      note(x.review||'')+(x.otherSold?note('同行卖出 '+x.otherSold+' 份，还剩 '+(rivalAt(x.place,x.item)?.left||0)+' 份。'):'')+
+      note(x.review||'')+wholesaleCard()+(x.otherSold?note('同行卖出 '+x.otherSold+' 份，还剩 '+(rivalAt(x.place,x.item)?.left||0)+' 份。'):'')+
       note('余货已收好，仓库里还有 '+x.remaining+' 份'+goods[x.item][0]+'。')+envelope()+
       mainBtn('再摆一次',go('stall'))+mini('回到小镇',closePanel)
   }
@@ -257,7 +258,7 @@ function previewStall(event){
     option.textContent=venues[j][0]+' · '+money(venues[j][1])+(rivalAt(j,i)?.left?' · 有同行':'');
   }
   showRival(v,i);
-  const button=popup.querySelector('.primary');
+  const button=popup.querySelector('#preview + .primary');
   const purchase=popup.querySelector('.purchase');
   const valid=Number.isInteger(q)&&q>=1&&q<=250;
   purchase.disabled=!valid||s.cash<q*goods[i][1];
@@ -272,8 +273,10 @@ function previewStall(event){
   const margin=n=>a.net(n)+a.buy*a.cost+sideCost-round(cost*(n+spoiled(i,q,n))/(stockLeft(i)+a.buy))-(a.plan.bundle?round((inventoryCost(side)+sideCost)*(n+spoiled(side,q,n))/(stockLeft(side)+a.plan.buy)):0);
   const r=streetRisk(v);
   const lock=r.checked&&!r.event?'这里今天封场，换个地点吧':v===0&&hour()>=1&&hour()<17?'夜市 17:00 开张':reason(180,a.capital)||(s.hp<=5?'先休息':'');
+  const d=stalls().order;
+  const alert=d?.accepted&&(d.i===i||a.plan.bundle&&a.plan.side===d.i)?note('团购留货提醒 · 已答应交 '+d.count+' 份'+goods[d.i][0]+'，这次出摊可能动用备货。'):'';
   const middle=a.sold(.925*(r.checked?r.mult:1));
-  $('preview').innerHTML=riskNote(v,a)+previewPitch(a)+row('中等客流试算 · '+middle+' 份',amount(margin(middle)))+note(venues[v][3]+' · 同地同款本月已摆 '+(streetMarket().visits[v+'-'+i]||0)+' 次，重复出摊客流会减少。')+row('用库存 '+(q-a.buy)+' · 补货 '+a.buy+' · 含摊租',money(a.capital))+row('常见售价',money(a.usual))+
+  $('preview').innerHTML=alert+riskNote(v,a)+previewPitch(a)+row('中等客流试算 · '+middle+' 份',amount(margin(middle)))+note(venues[v][3]+' · 同地同款本月已摆 '+(streetMarket().visits[v+'-'+i]||0)+' 次，重复出摊客流会减少。')+row('用库存 '+(q-a.buy)+' · 补货 '+a.buy+' · 含摊租',money(a.capital))+row('常见售价',money(a.usual))+
     row('销量范围',a.sold(r.low)+' 至 '+a.sold(r.high)+' 份')+
     row('低 / 高客流利润',amount(margin(a.sold(r.low)))+' 至 '+amount(margin(a.sold(r.high))))+
     row('预计现金变化',amount(a.net(a.sold(r.low)))+' 至 '+amount(a.net(a.sold(r.high))))+

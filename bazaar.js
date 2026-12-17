@@ -11,6 +11,8 @@ function inboxTasks(){
   if(b.dispute)add(i,'合伙款有争议 · 待对账',Infinity)
  });
  for(const p of townLife().pairs)if(p.invite===s.t&&p.stage===3)add(p.a,'和'+sender(p.b)+'的婚礼 · 本月',now()+(monthDays()-c.day+1)*1440,go('circles'));
+ const order=c.bazaar?.order;
+ if(order&&order.until>=now())add(-2,(order.accepted?'待送货':'待接单')+' · '+order.source+' · '+goods[order.i][0]+' × '+order.count+' · '+(dayNo()<order.start?'明天':'今天')+clockText(order.until),order.until,go('stall'));
  return tasks.sort((a,b)=>a.when-b.when)
 }
 function inboxBar(){
@@ -23,7 +25,7 @@ function inboxBar(){
 names.tasks='待处理消息';
 panels.tasks=()=>{
  const a=inboxTasks();
- return mini('返回全部消息',go('phone'))+(a.length?a.map(x=>opt(sender(x.i),x.label,'查看',x.action)).join(''):note('没有待办，安心忙自己的事吧。'))
+ return mini('返回全部消息',go('phone'))+(a.length?a.map(x=>opt(x.i===-2?'团购订单':sender(x.i),x.label,'查看',x.action)).join(''):note('没有待办，安心忙自己的事吧。'))
 }
 function stalls(){
  return s.city.bazaar??={regulars:{},history:[],reputation:0}
@@ -33,25 +35,26 @@ function pitch(v,i,qty,price,mode){
  const regular=stalls().regulars[v]||0,usual=goods[i][2],side=combos[i];
  const bundle=mode===2,extra=bundle?round(goods[side][2]*.72):0;
  const buy=bundle?Math.max(0,qty-stockLeft(side)):0;
- const peak=v===1||v===7?hour()>=6&&hour()<10:v===0||v===5?hour()>=17:v===4?hour()>=11&&hour()<14:hour()>=14&&hour()<19;
+ const peak=v===1||v===7?hour()>=6&&hour()<10:v===0||v===5?hour()>=17&&hour()<22:v===4?hour()>=11&&hour()<14:hour()>=14&&hour()<19;
  const cheap=price<=usual*.85;
- const factor=(1+regular/180)*(peak?1.22:1)*(mode===1?(cheap?1.32:.8):bundle?(peak?1.05:.69):mode===3?.82:1);
- return {regular,side,extra,buy,factor,peak,cheap,bundle,fee:mode===3?12:0}
+ const window=streetWindow(v,i);
+ const factor=window.late*window.fatigue*(1+regular/180)*(peak?1.22:1)*(mode===1?(cheap?1.32:.8):bundle?(peak?1.05:.69):mode===3?.82:1);
+ return {window,regular,side,extra,buy,factor,peak,cheap,bundle,fee:mode===3?12:0}
 }
 function stallReview(v,i,o,sold,margin){
  const a=stalls(),p=o.plan;
  const short=o.wanted>sold;
  const high=o.unit-p.extra>o.usual*1.35;
- const change=!o.wanted?0:high?-6:!sold?-3:short?-2:o.mode===3?13:o.mode===1&&p.cheap?7:3;
+ const change=!o.wanted?0:high?-6:!sold?-3:short?-2:margin<0?1:o.mode===3?13:o.mode===1&&p.cheap?7:3;
  const next=clamp(p.regular+change);a.regulars[v]=next;
- const msg=(p.bundle&&sold?'套餐搭售 '+sold+' 份'+goods[p.side][0]+'。':'')+
+ const msg=(p.window.late<.65?'散场后路人很少。':'')+(p.window.same?'同款老客刚买过，需求下降。':'')+(p.bundle&&sold?'套餐搭售 '+sold+' 份'+goods[p.side][0]+'。':'')+
  (!o.wanted?'没有客人下单。':high?'定价过高，熟客转去了别家。':!sold?'没能开张。':short?'有人排到了却没买到，下次可多备货。':o.mode===3?'试吃带来了回头客。':o.mode===1&&p.cheap?'实惠的价格传开了。':'按时收摊，老客记住了你。')+
  '熟客 '+p.regular+' → '+next+'。';
  return msg
 }
 function previewPitch(o){
  const p=o.plan;
- return note((p.peak?'客流高峰 +22%':'普通时段')+' · 熟客 '+p.regular+' · '+(o.mode===1?(p.cheap?'薄利走量生效，客流 +32%':'需降到 '+money(Math.floor(o.usual*.85))+' 以内，否则客流 −20%'):p.bundle?'每份搭配'+goods[p.side][0]+'，加收 '+money(p.extra)+'，需补 '+p.buy+' 份。平峰套餐需求较低。':o.mode===3?'花 ¥12 推广，客流 −18%，供货充足则熟客 +13。':'常规销售。'))+row('实际单价',money(o.unit))
+ return (p.window.late<1?note('后半场客流转淡 · 三小时有效客流 '+round(p.window.late*100)+'%。'):'')+(p.window.local?note('近 12 小时本地已售 '+p.window.local+' 份，同款 '+p.window.same+' 份。剩余需求 '+round(p.window.fatigue*100)+'%，可换品或换街区。'):'')+note((p.peak?'客流高峰 +22%':'普通时段')+' · 熟客 '+p.regular+' · '+(o.mode===1?(p.cheap?'薄利走量生效，客流 +32%':'需降到 '+money(Math.floor(o.usual*.85))+' 以内，否则客流 −20%'):p.bundle?'每份搭配'+goods[p.side][0]+'，加收 '+money(p.extra)+'，需补 '+p.buy+' 份。平峰套餐需求较低。':o.mode===3?'花 ¥12 推广，客流 −18%，供货充足则熟客 +13。':'常规销售。'))+row('实际单价',money(o.unit))
 }
 const leases=[
  ['旧站早市',12000,12,660,1],['港口夜市',36000,24,980,0],['灯塔周末市集',78000,40,1350,6]
@@ -63,7 +66,7 @@ function fairTick(){
  const fill=clamp(.87+(Math.random()-.5)*.28+(a.regulars[v]||0)/500+a.reputation/500+[0,.1,-.15][s.market]+[.14,0,-.23][f.rate]+(f.ads?.13:0)-(rain?.14:0)-(war?.16:0),0,1);
  const count=round(cap*fill),rentIncome=round(count*rent*[.78,1,1.32][f.rate]);
  const fee=round(cost*.18)+(f.ads?round(cap*65):0);
- const i=f.supply,n=i<0?0:Math.min(stockLeft(i),count*(rain&&i===6?35:16));
+ const i=f.supply,n=i<0?0:Math.min(Math.max(0,stockLeft(i)-(a.order?.accepted&&a.order.i===i?a.order.count:0)),count*(rain&&i===6?35:16));
  const supply=n?round(n*goods[i][2]*.74):0,basis=n?useCrates(i,n):0;
  const delta=rentIncome+supply-fee;
  pay(name+'租金及供货净回款',delta);
@@ -126,4 +129,68 @@ function riskNote(v,o){
  b.disabled=r.checked;b.textContent=r.checked?'今天已踩点 · '+venues[v][0]:'先去踩点 · 30 分钟';
  return note('当地情况 · '+r.clue+'。'+(r.checked?'':'踩点可提前发现封场、施工和促销。')+'未踩点遇封场照付摊租。'+
  (goods[o.item][3]<2||o.plan.bundle&&goods[o.plan.side][3]<2?'已备餐饮卖不完损耗一半（向上取整），未拿出摊的库存不受影响。':''))
+}
+// Sales exhaust nearby demand until the next 12 hours.
+function streetWindow(v,i){
+ const a=stalls(),time=now(),key=v+'-'+i;
+ const recent=(a.sales||[]).filter(x=>time-x.at<720);
+ const same=recent.filter(x=>x.key===key).reduce((n,x)=>n+x.sold,0);
+ const local=recent.filter(x=>x.v===v).reduce((n,x)=>n+x.sold,0);
+ const fatigue=Math.max(.12,1/(1+same/23+(local-same)/110));
+ const hours=Array.from({length:6},(_,k)=>Math.floor((time+k*30)/60)%24);
+ const late=hours.reduce((n,h)=>n+(v===0&&h>=1&&h<17?0:h>=23||h<5?.19:h===22?.68:1),0)/6;
+ return {late,fatigue,same,local}
+}
+function recordStreet(v,i,sold,price){
+ const a=stalls();
+ a.sales=(a.sales||[]).filter(x=>now()-x.at<720);
+ a.sales.push({key:v+'-'+i,v,sold,at:now()});
+ if(!a.order&&sold>=10&&price<=goods[i][2]*1.2&&(a.lastLead==null||dayNo()>=a.lastLead+3)){
+  const count=clamp(round(sold*1.4),18,75);
+  const source=['夜班工友','车站值班室','旅行团','家委会','园区前台','花市商会','观景台民宿','码头船队'][v];
+  a.order={v,i,source,count,price:Math.max(goods[i][1]+1,round(goods[i][2]*.72)),start:dayNo()+1,until:(dayNo()+1)*1440+18*60};
+  a.lastLead=dayNo();log('shop',source+'想订一批'+goods[i][0]+'，去待办查看。','stall')
+ }
+}
+function expireWholesale(){
+ const a=s.city?.bazaar,d=a?.order;
+ if(!d||now()<=d.until)return;
+ delete a.order;
+ if(d.accepted){
+  a.regulars[d.v]=clamp((a.regulars[d.v]||0)-15);a.reputation=clamp(a.reputation-8);
+  a.lastLead=dayNo()+3;
+  const msg=d.source+'没等到货，熟客 −15，市集口碑 −8，六天内难再接到团购。';
+  warn('shop',msg);log('shop',msg,'stall')
+ }
+}
+function wholesaleCard(){
+ const a=stalls(),d=a.order;
+ if(!d)return '';
+ const [name,cost]=goods[d.i],missing=Math.max(0,d.count-stockLeft(d.i)),payable=missing*cost;
+ const header=row(d.source+' · '+name,d.count+' 份 × '+money(d.price))+
+ note((dayNo()<d.start?'明天':'今天')+' '+clockText(d.until)+' 前送到'+venues[d.v][0]+'，配送 1 小时。库存 '+stockLeft(d.i)+'，缺 '+missing+' 份。');
+ const back=()=>{render();openPanel('stall')};
+ if(!d.accepted){
+  const rushPrice=round(goods[d.i][2]*.96),deadline=d.start*1440+9*60;
+  const accept=urgent=>{
+   if(urgent){d.until=deadline;d.price=rushPrice;d.urgent=true}
+   d.accepted=true;
+   if(missing){pay('团购备货',-payable);addCrates(d.i,missing,payable)}
+   back()
+  };
+  return box(header+note('接单立即补齐库存，需 '+money(payable)+'。可以挪用货物，但交货前要补齐。失约扣 15 熟客、8 市集口碑。')+
+   opt('接下团购','18:00 前送达，货款 '+money(d.count*d.price),s.cash<payable?'缺备货款':'普通单',()=>accept(false),s.cash<payable||now()+60>d.until)+
+   opt('抢早班急单','早上 09:00 前送到，货款 '+money(d.count*rushPrice)+'。最迟 08:00 开始配送。',s.cash<payable?'缺备货款':'急单',()=>accept(true),s.cash<payable||now()+60>deadline)+
+   mini('婉拒',()=>{delete a.order;back()}))
+ }
+ return box(header+note('货款 '+money(d.count*d.price)+' · 不足部分按进价补货 '+money(payable)+'。')+
+ choice('补齐并送货','优先消耗囤货，实际利润按库存成本计算。',60,payable,()=>{
+  if(missing)addCrates(d.i,missing,payable);
+  const basis=useCrates(d.i,d.count);pay(d.source+'团购',d.price*d.count);
+  a.regulars[d.v]=clamp((a.regulars[d.v]||0)+10);a.reputation=clamp(a.reputation+5);
+  s.city.place=['market','station','sea','books','store','market','sea','pier'][d.v];
+  delete a.order;
+  const msg=d.source+'签收了。净盈亏 '+signed(d.price*d.count-basis)+'，熟客 +10，市集口碑 +5。';
+  log('shop',msg,'stall');return msg
+ },dayNo()<d.start?'明早开始配送':now()+60>d.until?'来不及送达':''))
 }

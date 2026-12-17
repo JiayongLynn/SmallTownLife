@@ -70,8 +70,12 @@ function choice(title,desc,ap,cost,fn,lock=''){
   return opt(title,desc,err||price||'选择',()=>{
     if(!spend(ap,cost))return;
     if(cost)pay(title,-cost);
+    const page=popup.dataset.page,top=popup.scrollTop;
     const msg=fn();
     finish(msg);
+    if(!popup.open&&['shop','team','business','wealth','fair','circles'].includes(page)){
+     openPanel(page);popup.scrollTop=top;if(msg)notify(msg)
+    }
   },!!err)
 }
 function finish(msg){

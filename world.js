@@ -158,7 +158,7 @@ function elapse(minutes,rest=false){
  checkEnd();
  while(minutes>0&&!s.ended){
   const n=Math.min(minutes,1440-now()%1440);
-  c.time+=n;minutes-=n;expire();
+  c.time+=n;minutes-=n;expire();expireWholesale();
   if(now()%1440===0){
    streetNight();if(s.ended)break;
    if(c.day===monthDays()){
