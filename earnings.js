@@ -100,12 +100,13 @@ function earningsTick(i){
 }
 // 同一时间只允许一宗重组，核查独立于持仓，清仓后仍结算。
 function dealPanel(i){
+ if(s.city.review?.falsehood)delete s.city.review;
  const d=s.city.review,x=s.shares[i],l=listing(i);
  if(d){
   if(!d.ids.includes(i))return note('另有重组正在核查。');
   const n=bidSize(i),r=opponent(i);
   return box(row(d.ids.map(j=>stocks[j][0]).join(' × '),'下月核查')+note(d.headline)+
-   note('核查期间减持已记录 '+d.sold+' 股。'+(d.falsehood?'虚假消息查实将处罚，卖出会加重处罚。':'大股东退出将终止谈判。'))+
+   note('核查期间减持已记录 '+d.sold+' 股。'+'减持将终止谈判。')+
    (n?mini('协议转让给'+r.name+' · '+n+' 股，到账 '+money(n*x.price),()=>{
     const q=bidSize(i);
     if(!q)return;
@@ -116,26 +117,23 @@ function dealPanel(i){
  const history=s.city.reviewResult?.includes(stocks[i][0])?note(s.city.reviewResult):'';
  if(x.qty<l.size*.05||s.t<s.city.nextReview)return history;
  const partners=stocks.map((_,j)=>j).filter(j=>j!==i&&s.shares[j].qty>=listing(j).size*.05);
- return history+'<details><summary>并购风声 · 两家公司各持股 5%</summary>'+note('真实谈判需 ¥8,000 尽调费，成功后两家公司共享渠道。虚构消息可能被当场质疑，核查罚金为两家公司初始市值的 3% 加减持金额的 30%。每半年限一案。')+
+ return history+'<details><summary>并购谈判 · 两家公司各持股 5%</summary>'+note('需 ¥8,000 尽调费，成功后两家公司共享渠道，两季毛利改善。谈判期间减持会终止交易。每半年限一案。')+
  (partners.length?partners.map(j=>box(row(stocks[j][0],stocks[j][3]===stocks[i][3]?'同行 · 成功率 70%':'跨界 · 成功率 35%')+
- mini('正式启动谈判',()=>openReview(i,j,false),s.cash<8000)+mini('放出虚假合并传闻',()=>openReview(i,j,true)))).join(''):note('还需另一家公司达到举牌线。'))+'</details>'
+ mini('正式启动谈判',()=>openReview(i,j),s.cash<8000))).join(''):note('还需另一家公司达到举牌线。'))+'</details>'
 }
 function bidSize(i){
  const d=s.city.review,x=s.shares[i];
  return Math.min(x.qty,d.bid[i]||0,Math.floor(opponent(i).cash/x.price))
 }
-function openReview(i,j,falsehood){
- if(s.city.review||s.t<s.city.nextReview||(!falsehood&&s.cash<8000))return;
- if(!falsehood)pay('并购尽调',-8000);
- const ids=[i,j],believed=Math.random()<.55;
- const d=s.city.review={ids,falsehood,sold:0,volume:0,bid:{},base:0,success:Math.random()<(stocks[i][3]===stocks[j][3]?.7:.35),
- headline:falsehood?(believed?'市场追捧传闻，交易所发函问询。':'对手公开质疑，买盘撤走。'):'双方进入尽调，交易尚未确定。'};
+function openReview(i,j){
+ if(s.city.review||s.t<s.city.nextReview||s.cash<8000)return;
+ pay('并购尽调',-8000);
+ const ids=[i,j],interested=Math.random()<.55;
+ const d=s.city.review={ids,sold:0,volume:0,bid:{},success:Math.random()<(stocks[i][3]===stocks[j][3]?.7:.35),
+ headline:'双方进入尽调，交易尚未确定。'};
  s.city.nextReview=s.t+6;
  for(const id of ids){
-  const x=s.shares[id],l=listing(id);
-  d.base+=x.price*l.size;
-  quote(x,x.price*(falsehood?(believed?1.08:.94):1.02));
-  if(believed)d.bid[id]=Math.floor(l.size*pick([.08,.25,1]))
+  if(interested)d.bid[id]=Math.floor(listing(id).size*pick([.08,.25,1]))
  }
  log('stock',d.headline,'stock');refreshStock()
 }
@@ -143,14 +141,12 @@ function closeReview(){
  const d=s.city.review;
  if(!d)return;
  let msg=d.ids.map(i=>stocks[i][0]).join(' × ');
- const ok=!d.falsehood&&d.success&&!d.sold;
- if(d.falsehood){
-  const fee=round(d.base*.03+d.volume*.3);
-  pay('虚假披露处罚',-fee);msg+=' · 传闻被查实为虚假，罚款 '+money(fee)
- }else msg+=ok?' · 谈判达成，渠道整合，下两季毛利改善。':d.sold?' · 减持导致谈判破裂。':' · 估值分歧，谈判告吹。';
+ if(d.falsehood){delete s.city.review;return}
+ const ok=d.success&&!d.sold;
+ msg+=ok?' · 谈判达成，渠道整合，下两季毛利改善。':d.sold?' · 减持导致谈判破裂。':' · 估值分歧，谈判告吹。';
  for(const i of d.ids){
   const x=s.shares[i];
-  quote(x,x.price*(d.falsehood?.82:ok?1.06:.93));
+  quote(x,x.price*(ok?1.06:.93));
   if(ok)listing(i).synergy=2
  }
  s.city.reviewResult=msg;delete s.city.review;warn('stock',msg)
