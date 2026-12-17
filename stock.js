@@ -95,15 +95,15 @@ function orderCard(i,m){
       '<strong class="largeNum num">'+money(x.price)+'</strong> '+percent(x))+
     spark(x)+
     row('持有 '+x.qty+' 股','浮盈亏 '+amount(x.price*x.qty-x.cost))+
-    '<small>可买 '+max+' 股'+(x.qty?' · 均价 ¥'+(x.cost/x.qty).toFixed(2):'')+' · <span id="orderValue">总价 '+money(qty*x.price)+'</span></small>'+
+    '<small>可买 '+max+' 股'+(x.qty?' · 均价 ¥'+(x.cost/x.qty).toFixed(2):'')+' · <span id="orderValue">'+ticketText(i,qty)+'</span></small>'+
     '<div class="flex"><input aria-label="'+name+'股数" type="number" min="1" step="1" id="orderQty" value="'+qty+'">'+
-    mini('买入',()=>executeOrder(i,1),!max)+mini('卖出',()=>executeOrder(i,-1),!x.qty)+mini('清仓',()=>executeOrder(i,-1,true),!x.qty)+'</div>'+
-    boardPanel(i)+tradingTools(i)+guess+'</section>';
+    mini('买入',()=>executeOrder(i,1),!max)+mini('卖出',()=>executeOrder(i,-1),!x.qty)+mini('清仓 '+money(saleBook(i,x.qty).cash),()=>executeOrder(i,-1,true),!x.qty)+'</div>'+
+    dealPanel(i)+meeting(i)+boardPanel(i)+tradingTools(i)+guess+'</section>';
 }
 popup.addEventListener('input',e=>{
   if(e.target.id!=='orderQty')return;
   const qty=Number(e.target.value);
-  $('orderValue').textContent=Number.isSafeInteger(qty)&&qty>0?'总价 '+money(qty*s.shares[s.exchange.selected??0].price):'请输入正整数';
+  $('orderValue').textContent=ticketText(s.exchange.selected??0,qty);
 });
 panels.stock=()=>{
   const m=s.exchange,i=m.selected??0;
@@ -117,5 +117,5 @@ panels.stock=()=>{
     '<div class="terminal">'+marketNews(m)+orderCard(i,m)+'</div>'+
     '<div class="watchlist"><div class="row"><b>全部行情</b><small>点选交易 · 涨跌对比上次报价</small></div>'+
     '<div class="tickerGrid">'+board+'</div></div>'+
-    '<p>买卖不推进小镇时间。猜涨跌会立即推进一轮，无需持股。自动看盘每 8 秒推进一轮，操作或离开时暂停。走势图保留最近 24 次报价。</p></div>';
+    '<p>卖单会消耗本轮买盘，大额减持可能压低成交均价。清仓按钮显示预计到账金额。买卖不推进小镇时间。猜涨跌会立即推进一轮，无需持股。自动看盘每 8 秒推进一轮，操作或离开时暂停。走势图保留最近 24 次报价。</p></div>';
 };

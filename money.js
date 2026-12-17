@@ -1,6 +1,6 @@
  panels.wallet=()=>{
   const list=bills();
-  let html=rescueLink()+businessLink()+(s.city?.hardship?.loan?note('朋友垫款 ¥600 已从净资产扣除。'):'')+mini('晴海财富榜 · 入股与收购',go('wealth'))+box(row('生意股权',money(businessAssets()))+row('钱包余额','<b class="num largeNum">'+money(s.cash)+'</b>')+row('股票市值',money(holdings()))+row('房产净值',money(equity()))+row('店铺转让价',money(salvage()))+row('<b>净资产</b>','<b>'+money(net())+'</b>'));
+  let html=rescueLink()+businessLink()+(s.city?.hardship?.loan?note('朋友垫款 ¥600 已从净资产扣除。'):'')+mini('晴海财富榜 · 入股与收购',go('wealth'))+box(row('生意股权',money(businessAssets()))+row('异地门店转让价',money(foreignValue()))+row('钱包余额','<b class="num largeNum">'+money(s.cash)+'</b>')+row('股票市值',money(holdings()))+row('房产净值',money(equity()))+row('店铺转让价',money(salvage()))+row('<b>净资产</b>','<b>'+money(net())+'</b>'));
   html+='<h3>本月底固定收支</h3>'+box(list.map(([k,n])=>row(k,amount(n))).join('')+row('<b>预计结余</b>',amount(forecast())))+note('店铺盈亏和突发开支另计。可用余额为负时，下月收取 1% 欠款利息，健康和心情也会下降。');
   return html+'<h3>最近流水</h3>'+box(s.ledger.slice(-60).reverse().map(({t,label,n})=>row('<small>'+stamp(t)+' · '+label+'</small>',amount(n))).join(''));
 };

@@ -85,6 +85,7 @@ function branchTick(baseProfit){
    t.issue=e.id;bulletin(e.name+'拿到了同行的聘书，想和你谈谈。')
   }
  }
+ const rush=rushResult(t);
  let total=0;
  for(const i of [-1,...Object.keys(t.sites).map(Number)]){
   const staff=staffing(t,i),wages=staff.reduce((n,e)=>n+e.wage,0);
@@ -100,11 +101,12 @@ function branchTick(baseProfit){
    const tactic=site.tactic||0;
    if(tactic===1)reason+=' · 会员价';
    if(tactic===2)reason+=' · 精品定位';
-   gross=staff.length?round(base*area.flow/100*(.44+skill/150+shop.rep/300+(match===shop.id?.16:0))*(tactic===1?.89:tactic===2?(area.flow>=105&&skill>=65?1.24:.78):1)*(competitive&&tactic!==1?.73:1)):0;
+   gross=staff.length?round(localMultiplier(i,true)*base*area.flow/100*(.44+skill/150+shop.rep/300+(match===shop.id?.16:0))*(tactic===1?.89:tactic===2?(area.flow>=105&&skill>=65?1.24:.78):1)*(competitive&&tactic!==1?.73:1)):0;
    if(!staff.length)reason+=' · 停业';
    site.flow=area.flow
   }
   if(ex){gross-=round(Math.max(0,gross)*(t.sites[i]?.tactic===1?.12:.32));reason+=' · '+ex.name+'抢客'}
+  if(rush?.i===i)gross+=rush.gain;
   const cut=round(Math.max(0,gross-wages-rent)*staff.reduce((n,e)=>n+e.share,0));
   const net=gross-wages-rent-cut;
   if(i>=0){t.sites[i].last=net;t.sites[i].total+=net}
@@ -118,7 +120,7 @@ function teamPage(){
  let html=box(row(shops[s.shop.id][0]+' · '+(Object.keys(t.sites).length+1)+' 店',money(s.cash))+row('全员月薪',money(t.staff.reduce((n,e)=>n+e.wage,0)))+
  note('店长托管会在月底从总店调人补空缺、培养员工并维护口碑。工资、店租和分成已计入经营净收益。')+
  (boss?mini((t.auto?'暂停':'开启')+'店长托管',()=>{t.auto=!t.auto;refreshTeam()}):note('能力达 60 可提拔店长。'))+mini('查看月报',go('digest')));
- html+='<h3>我的团队</h3>';
+ if(teamTab==='staff'){html+='<h3>我的团队</h3>';
  for(const e of t.staff){
   html+=box(row(e.name+(e===boss?' · 店长':''),employeeSite(e)+' · '+money(e.wage))+
    note('能力 '+e.skill+' · 忠诚 '+e.loyalty+' · 野心 '+e.drive+' · '+(e.tenure>=2?e.trait:'性格待观察')+(e.share?' · 20% 分成':''))+
@@ -133,9 +135,12 @@ function teamPage(){
    t.staff.push(e);t.candidates=t.candidates.filter(x=>x!==e);bulletin(e.name+'到总店报到。');return '本月起支付工资。'
   },t.staff.length>=5?'团队已满':'')
  }
+ return html}
  html+='<h3>商圈选址</h3>'+note('分店至少需要一人值班。客流指数每月变化，同行促销时营收减少 27%。转让分店收回开店费的 45%。');
  districts.forEach(([place,name,cost,rent,base,match],i)=>{
   const site=t.sites[i],staff=staffing(t,i);
+  if(teamTab==='expand'&&site||teamTab==='store'&&i!==branchIndex)return;
+  if(site)html+=box(row(name,'人员调度')+t.staff.map(e=>mini(e.name+(e.site===i?' · 调回总店':' · 从'+employeeSite(e)+'调入'),()=>{e.site=e.site===i?-1:i;refreshTeam()})).join(''));
   html+=box(row(name,'月租 '+money(rent))+note('客流 '+t.area[i].flow+' · 基础营收 '+money(base)+' · '+shops[match][0]+'有额外客流 · 对手 '+opponent(i).name)+
    (site?row(staff.map(e=>e.name).join('、')||'无人值班',amount(site.last))+row('累计净收益',amount(site.total))+
     note('会员价让利 11%，抵消同行促销，离职抢客损失从 32% 降至 12%。精品店客流达 105 且能力合计达 65 时营收 +24%，否则 −22%。')+
@@ -246,7 +251,7 @@ function routineButtons(){
  note('每周散步消耗 6 精力。陪伴侣时好感 +3，单身时心情 +3。露宿或精力不足暂停。店长托管在「团队与分店」设置。')
 }
 Object.assign(names,{team:'团队与分店',decision:'去留谈判',circles:'街坊关系',digest:'每月简报'});
-Object.assign(panels,{team:teamPage,decision:decisionPage,circles:circlePage,digest:digestPage});
+Object.assign(panels,{team:storePage,decision:decisionPage,circles:circlePage,digest:digestPage});
 function smallErrand(){
  if(!s.city||!townLife().errands||![0,1,7].includes(s.pending))return false;
  const [title,,action,cost]=events[s.pending];

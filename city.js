@@ -49,9 +49,10 @@ function selfPortrait(){
 }
 let talking=0,travelling=false,scrollCenter=null;
 function render(){
- counter=0;callbacks.clear();storyState();initCity();setupNeighbors();if(s.city)offer();school();streetMarket();resolveRent();saved=save();
+ counter=0;callbacks.clear();storyState();initCity();setupNeighbors();if(s.city)offer();school();streetMarket();resolveRent();if(s.city)s.shares.forEach((_,i)=>outlook(i));saved=save();
  if(inOpening())return renderOpening();
  const c=s.city,h=hour(),day=h>=6&&h<18,isRain=sky().includes('雨');
+ if(c.rail?.away!=null){renderAway($('game'));return}
  places.home[0]=names.home=displaced()?(sheltered()?'借住处':'车站长椅'):'我的家';
  const dateInfo=date(),map=$('game'),messages=unread(),headline=messages.find(m=>m.id>=0)||messages[0];
  const m=c.messages.find(m=>m.id===0&&!m.read&&dayNo()===0&&m.link==='offer')||headline;
@@ -59,6 +60,7 @@ function render(){
  const markers=Object.entries(places).map(([id,[label,glyph,x,y]])=>{
   const deal=c.deals.find(d=>gigs[d.key][0]===id);
   const district=districts.findIndex(d=>d[0]===id);
+  if(district>=0&&districtTitle(district))label=districtTitle(district);
   if(s.shop?.team?.sites[district])label+=' ▪ 分店';
   return '<div class="locationPin" style="left:'+x+'%;top:'+y+'%">'+btn(icon(glyph)+label+(deal?'<i class="pulse"></i>':''),()=>travel(id),'landmark'+(id===c.place?' here':'')+(deal?' alive':''),false,label)+'</div>'
  }).join('');
@@ -80,12 +82,13 @@ function render(){
  baseId=counter;if(!saved)notify('当前浏览器未允许保存进度。')
 }
 function travel(id){
+ if(s.city?.rail?.away!=null)return openPanel('rail');
  if(travelling)return;
  const c=s.city,cost=fare(id),path=route(c.place,id);
  closePanel();
  const end=()=>{
   travelling=false;c.place=id;elapse(cost);render();
-  if(s.ended||s.news?.length||s.pending!==null)resume();else openPanel(id);
+  if(s.ended||s.shop?.team?.issue||s.news?.length||s.pending!==null)resume();else openPanel(id);
  };
  if(!cost){end();return}
  travelling=true;
@@ -173,7 +176,7 @@ function locationPage(id){
     (c.band?shift('上台驻唱',120,260,4):'')+mini('加入街坊聚会',go('social')):waitFor(18)
  }
  return '<div class="vista" style="--x:'+places[id][2]+'%;--y:'+places[id][3]+'%"><b>'+clockText(now())+'　'+sky()+'</b><p>'+localLine(id)+'</p></div>'+
- deals.map(appointment).join('')+(s.shop?.team?.sites[districts.findIndex(d=>d[0]===id)]?mini('管理这里的分店',go('team')):'')+content+(around.length?'<h3>此刻在这里</h3>'+around.map(encounter).join(''):'')+mini('去别处',go('roam'))
+ (districtOutcome(districts.findIndex(d=>d[0]===id))?groupLink():'')+ (id==='station'?mainBtn('城际列车 · 江临市 / 云岚市',go('rail')):'')+deals.map(appointment).join('')+(s.shop?.team?.sites[districts.findIndex(d=>d[0]===id)]?mini('管理这里的分店',go('team')):'')+content+(around.length?'<h3>此刻在这里</h3>'+around.map(encounter).join(''):'')+mini('去别处',go('roam'))
 }
 
 function chatList(){
@@ -245,7 +248,7 @@ function registerCity(){
  panels.chat=conversation;panels.person=personPage;
  panels.phone=()=>{
   const apps=['work','wallet','business','team','digest','wealth','feed','stock','shop','house','family','town','save'];
-  return inboxBar()+rescueLink()+'<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
+  return groupLink()+inboxBar()+mini('旧车站 · 城际列车',go('rail'))+rescueLink()+'<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
  };
  names.neighbors='街坊人生';panels.neighbors=neighborhood;
  panels.feed=()=>mini('街坊关系',go('circles'))+mainBtn('街坊人生 · 看看大家过得怎样',go('neighbors'))+(s.city.posts.map(p=>box('<div class="friend">'+face(p.id)+'<b>'+sender(p.id)+'</b><small>'+p.stamp+'</small></div><p>'+p.msg+'</p>'+

@@ -105,7 +105,7 @@ function offerNumbers(place,item,qty,price,help,mode=0){
     item===9&&weather()==='海风'?2:[1,1,1.18,1.4,1,1,.45,1.6,1,1,1,1][item];
   const crowd=place===m.place?1.4:place===m.closed?.5:1;
   const hot=item===m.item?1.5:1;
-  const flow=[1,1.25,.68][s.market]*climate*crowd*hot*Math.max(.35,.8**visits);
+  const flow=localMultiplier([1,0,2].indexOf(place),false)*[1,1.25,.68][s.market]*climate*crowd*hot*Math.max(.35,.8**visits);
   const base=29*(goods[item][3]<2?1+recordFor(0).skill/500:1)*flow*fit[goods[item][3]]*(1+s.skill/240)*(help?1.35:1);
   const demand=n=>round(base*Math.min(2,Math.pow(usual/n,2.35)));
   const rival=rivalAt(place,item);

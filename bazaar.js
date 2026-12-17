@@ -11,6 +11,9 @@ function inboxTasks(){
   if(b.dispute)add(i,'合伙款有争议 · 待对账',Infinity)
  });
  for(const p of townLife().pairs)if(p.invite===s.t&&p.stage===3)add(p.a,'和'+sender(p.b)+'的婚礼 · 本月',now()+(monthDays()-c.day+1)*1440,go('circles'));
+ for(const [key,x] of Object.entries(c.rail?.sites||{}))if(x.review)add(-4,destinations[+key[0]].name+'续租 · 剩 '+leaseDeadline(key)+' 天 · 往返 '+money(2*railFare(+key[0])),x.review.due,go('rail'));
+ const run=c.consortium?.run;
+ if(run)add(-3,renewalSites[c.consortium.results.length].title+' · '+stamp(run.end-1)+'底前',now()+(monthDays()-c.day+1)*1440,go('group'));
  const issue=c.capital?.funding?.case;
  if(issue)add(issue.id,'持股公司急事 · 本月底前处理',now()+(monthDays()-c.day+1)*1440,go('business'));
  const order=c.bazaar?.order;
@@ -27,7 +30,7 @@ function inboxBar(){
 names.tasks='待处理消息';
 panels.tasks=()=>{
  const a=inboxTasks();
- return mini('返回全部消息',go('phone'))+(a.length?a.map(x=>opt(x.i===-2?'团购订单':sender(x.i),x.label,'查看',x.action)).join(''):note('没有待办，安心忙自己的事吧。'))
+ return mini('返回全部消息',go('phone'))+(a.length?a.map(x=>opt(x.i===-4?'异地租约':x.i===-3?'集团竞标':x.i===-2?'团购订单':sender(x.i),x.label,'查看',x.action)).join(''):note('没有待办，安心忙自己的事吧。'))
 }
 function stalls(){
  return s.city.bazaar??={regulars:{},history:[],reputation:0}

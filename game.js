@@ -73,8 +73,8 @@ function choice(title,desc,ap,cost,fn,lock=''){
     const page=popup.dataset.page,top=popup.scrollTop;
     const msg=fn();
     finish(msg);
-    if(!popup.open&&['shop','team','business','wealth','fair','circles'].includes(page)){
-     openPanel(page);popup.scrollTop=top;if(msg)notify(msg)
+    if(!popup.open&&['rail','outlet0','outlet1','group','shop','team','business','wealth','fair','circles'].includes(page)){
+     openPanel(page);popup.scrollTop=['group','rail','outlet0','outlet1'].includes(page)?0:top;if(msg)notify(msg)
     }
   },!!err)
 }
@@ -102,6 +102,8 @@ popup.addEventListener('click',e=>{
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closePanel()
 });
 function openPanel(id){
+  if(s.city?.rail?.away!=null&&['roam','home','phone','business','team','person','stock'].includes(id))id='rail';
+  if(id==='team'&&popup.dataset.page!=='team')teamTab='main';
   if(id!=='stock')stopQuotes();
   popup.dataset.page=id;
   mandatory=id==='decision'||id==='news'||id==='event'||id==='end';

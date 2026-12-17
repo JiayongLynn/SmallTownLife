@@ -77,6 +77,7 @@ function restoreMarket(life){
   life.exchange??=newSession();
 }
 function quote(x,raw){
+  if(x.listing)delete x.listing.book;
   x.raw=clamp(raw,3,9999);
   x.price=round(x.raw);
   x.history.push(x.price);
@@ -174,7 +175,7 @@ function bond(){return s.contacts.find(p=>p.id===s.partner)}
 function holdings(){return s.shares.reduce((total,x)=>total+x.price*x.qty,0)}
 function value(i){return round(homes[i][1]*s.houseIndex)}
 function equity(){return s.home?value(s.home.id)-s.home.loan:0}
-function net(){return s.cash+holdings()+equity()+salvage()+businessAssets()-(s.city?.hardship?.loan?600:0)}
+function net(){return s.cash+holdings()+equity()+salvage()+businessAssets()+foreignValue()-(s.city?.hardship?.loan?600:0)}
 function salary(){return s.job<0?0:jobs[s.job][1]+s.raise}
 function salvage(){return s.shop?round(shops[s.shop.id][1]*.35)+resaleSites():0}
 function childAge(t){return Math.floor((s.t-t)/12)}
@@ -196,12 +197,14 @@ function bills(){
 function forecast(){return bills().reduce((total,[,n])=>total+n,0)}
 function direction(n){return (n>0?'+':'')+(n*100).toFixed(1)+'%'}
 function change(x){return x.price/(x.history.at(-2)||x.price)-1}
-function trade(i,qty){
+function trade(i,qty,blockSale=false){
   if(!Number.isInteger(i)||!s.shares[i])return false;
-  const x=s.shares[i],cost=qty*x.price;
+  const x=s.shares[i];let cost=qty*x.price;
   if(!Number.isSafeInteger(qty)||!qty||x.qty+qty<0||cost>0&&cost>s.cash)return false;
   if(s.city&&qty>0&&qty>buyerLimit(i))return false;
+  if(s.city&&qty<0&&!blockSale){const a=saleBook(i,-qty);cost=-a.cash;quote(x,a.price);listing(i).book=a.book}
   const basis=x.cost;
+  if(qty<0&&s.city?.review?.ids.includes(i)){s.city.review.sold-=qty;s.city.review.volume-=cost}
   x.cost=qty>0?x.cost+cost:round(x.cost*(x.qty+qty)/x.qty);
   x.qty+=qty;
   if(qty<0&&school().tradeMonth!==s.t){s.school.tradeMonth=s.t;gainField(4)}
@@ -245,6 +248,7 @@ function jobLoss(reason){
   s.job=-1;s.raise=s.months=0;s.laidOff++;stats(0,-15);
 }
 function marketTick(){
+  if(s.city)closeReview();
   if(--s.cycle<=0){
     s.market=pick([0,0,1,2].filter(x=>x!==s.market));
     s.cycle=4+Math.floor(Math.random()*7);
@@ -263,7 +267,7 @@ function marketTick(){
     const old=x.price;
     const mandate=x.listing?.mandate;
     const extra=mandate===1?-.01:mandate===2?(Math.random()<.6?.08:-.11):0;
-    quote(x,(x.raw||x.price)*(1+r+extra+(project?.sector===stocks[i][3]?project.move:0)));
+    quote(x,(x.raw||x.price)*(1+r+extra+(s.city?earningsTick(i):0)+(project?.sector===stocks[i][3]?project.move:0)));
     if(s.city)contest(i,true);
     loss+=(x.price-old)*x.qty;
   }
@@ -356,7 +360,7 @@ function nextMonth(){
   let stop=marketTick();
   if(s.city)stop=rentReview(['房租','短住旅店'].includes(bill[1][0]),bill[0][1]===-360)||stop;
   if(s.shop)stop=shopTick()||stop;
-  if(s.city)fairTick();
+  if(s.city){foreignTick();fairTick();if(s.city.consortium)groupAdvance()}
   stop=wealthTick()||stop;
   const bad=s.market===2,age=date().age;
   stats((s.city?s.city.energy>=50?2:0:s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.city?s.city.energy>=80?2:0:s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));
