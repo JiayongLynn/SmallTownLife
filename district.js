@@ -105,6 +105,7 @@ function branchTick(baseProfit){
    if(!staff.length)reason+=' · 停业';
    site.flow=area.flow
   }
+  if(gross>0&&shopClimate()){gross=round(gross*(1+shopClimate()/100));reason+=' · 商圈 '+shopClimate()+'%'}
   if(ex){gross-=round(Math.max(0,gross)*(t.sites[i]?.tactic===1?.12:.32));reason+=' · '+ex.name+'抢客'}
   if(rush?.i===i)gross+=rush.gain;
   const cut=round(Math.max(0,gross-wages-rent)*staff.reduce((n,e)=>n+e.share,0));

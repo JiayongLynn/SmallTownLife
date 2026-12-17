@@ -260,6 +260,7 @@ function marketTick(){
   const prev=s.houseIndex;
   s.houseIndex=clamp(prev*(1+(housingCrash?-.16-Math.random()*.15:(Math.random()-.5)*.036+[.002,.012,-.008][s.market])),.32,3.8);
   s.houseChange=s.houseIndex/prev-1;
+  if(s.city)industryMonth();
   const project=s.city?projectTick():null;
   let loss=0;
   for(const [i,x] of s.shares.entries()){
@@ -267,11 +268,12 @@ function marketTick(){
     const old=x.price;
     const mandate=x.listing?.mandate;
     const extra=mandate===1?-.01:mandate===2?(Math.random()<.6?.08:-.11):0;
-    quote(x,(x.raw||x.price)*(1+r+extra+(s.city?earningsTick(i):0)+(project?.sector===stocks[i][3]?project.move:0)));
-    if(s.city)contest(i,true);
+    quote(x,(x.raw||x.price)*(1+r+extra+climate(i)*.018+(s.city?earningsTick(i):0)+(project?.sector===stocks[i][3]?project.move:0)));
+    if(s.city){contest(i,true);takeoverRound(i)}
     loss+=(x.price-old)*x.qty;
   }
   s.exchange=newSession(s.exchange.cue);
+  if(s.city)rotateCompanies();
   if(s.city)processStops();
   if(crash&&loss<0)warn('stock','股市暴跌，持仓缩水 '+money(-loss)+'，当前市值 '+money(holdings())+'。');
   if(housingCrash&&s.home)warn('house','房价下跌 '+Math.abs(s.houseChange*100).toFixed(1)+'%，住房贬值 '+money(round(homes[s.home.id][1]*prev)-value(s.home.id))+'。剩余贷款 '+money(s.home.loan)+'。');

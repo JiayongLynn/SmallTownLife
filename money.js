@@ -54,7 +54,7 @@ panels.sellHome=()=>{
     pay('出售房产净额',n);s.home=null;finish(doAction('house','出售房屋，钱包 '+signed(n)+'。'))
   })+mini('再考虑一下',go('house'))
 };
-panels.town=()=>box(row('小镇经济',weatherNames[s.market])+row('本月房价',direction(s.houseChange))+stocks.map(([name],i)=>row(name,direction(change(s.shares[i])))).join(''))+
+panels.town=()=>box(row('小镇经济',weatherNames[s.market])+row('本月房价',direction(s.houseChange))+note(s.city.marketMap.story||'行业行情见股市'))+
   note(['街上的生意还算稳定。公司正常招聘，但仍可能发生裁员。','新店开张，顾客增多，找工作更容易了。','订单减少，店铺客流走低，公司裁员和资产暴跌的概率上升。'][s.market])+
   '<div class="flex">'+mini('看股票',go('stock'))+mini('看房产',go('house'))+mini('查账单',go('wallet'))+'</div>';
 function history(items){

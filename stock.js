@@ -34,7 +34,7 @@ function playQuote(guess){
 }
 function selectStock(i){
   s.exchange.selected=i;
-  refreshStock();
+  refreshStock();popup.scrollTop=0;
 }
 function executeOrder(i,side,all=false){
   const n=all?s.shares[i].qty:Number($('orderQty').value);
@@ -108,14 +108,15 @@ popup.addEventListener('input',e=>{
 panels.stock=()=>{
   const m=s.exchange,i=m.selected??0;
   const board=stocks.map(([name,,,sector],j)=>{
+    if(!visibleStock(j))return '';
     const x=s.shares[j];
-    return btn('<span><b>'+name+'</b><small>'+sector+(x.qty?' · '+x.qty+'股':'')+'</small></span>'+
+    return btn('<span><b>'+name+'</b><small>'+sector+' · '+companyStatus(j)+(x.qty?' · '+x.qty+'股':'')+'</small></span>'+
       '<span class="num">'+money(x.price)+percent(x)+'</span>',()=>selectStock(j),'ticker'+(i===j?' selected':''));
   }).join('');
   return '<div class="exchange">'+mini('经营账本 · 本期项目',go('business'))+
     '<div class="balances"><span>可用 '+money(s.cash)+'</span><span>市值 '+money(holdings())+'</span><span>本月已实现 '+amount(m.realized)+'</span></div>'+
     '<div class="terminal">'+marketNews(m)+orderCard(i,m)+'</div>'+
-    '<div class="watchlist"><div class="row"><b>全部行情</b><small>点选交易 · 涨跌对比上次报价</small></div>'+
-    '<div class="tickerGrid">'+board+'</div></div>'+
+    '<div class="watchlist"><div class="row"><b>行情筛选</b><small>点选交易 · 涨跌对比上次报价</small></div>'+
+    marketFilters()+'<div class="tickerGrid">'+(board||note('当前筛选没有公司'))+'</div></div>'+
     '<p>卖单会消耗本轮买盘，大额减持可能压低成交均价。清仓按钮显示预计到账金额。买卖不推进小镇时间。猜涨跌会立即推进一轮，无需持股。自动看盘每 8 秒推进一轮，操作或离开时暂停。走势图保留最近 24 次报价。</p></div>';
 };

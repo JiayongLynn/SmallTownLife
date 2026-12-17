@@ -274,9 +274,9 @@ function contest(i,monthly){
  const old=l.other;
  const aggressive=r===rivalsDesk()[2]||x.qty>=l.size*.3;
  const rate=(aggressive?.095:.05)+r.heat*.004;
- if(l.other>0&&(x.qty<l.size*.05||r.cash<15000||Math.random()<.09)){
+ if(!l.raid&&l.other>0&&(x.qty<l.size*.05||r.cash<15000||Math.random()<.09)){
   const sold=Math.min(l.other,Math.ceil(l.size*.035));l.other-=sold;r.cash+=sold*x.price
- }else if(l.other<=l.size/2&&Math.random()<(r===rivalsDesk()[0]&&x.price<stocks[i][1]?.94:.69)){
+ }else if(!l.raid&&l.other<=l.size/2&&Math.random()<(r===rivalsDesk()[0]&&x.price<stocks[i][1]?.94:.69)){
   const n=Math.min(available(i),Math.floor(r.cash/x.price),Math.floor(rate*l.size));
   l.other+=n;r.cash-=n*x.price
  }

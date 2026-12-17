@@ -49,7 +49,7 @@ function selfPortrait(){
 }
 let talking=0,travelling=false,scrollCenter=null;
 function render(){
- counter=0;callbacks.clear();storyState();initCity();setupNeighbors();if(s.city)offer();school();streetMarket();resolveRent();if(s.city)s.shares.forEach((_,i)=>outlook(i));saved=save();
+ counter=0;callbacks.clear();storyState();initCity();initSectors();setupNeighbors();if(s.city)offer();school();streetMarket();resolveRent();if(s.city)s.shares.forEach((_,i)=>outlook(i));saved=save();
  if(inOpening())return renderOpening();
  const c=s.city,h=hour(),day=h>=6&&h<18,isRain=sky().includes('雨');
  if(c.rail?.away!=null){renderAway($('game'));return}
