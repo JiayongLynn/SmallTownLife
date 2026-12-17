@@ -176,7 +176,7 @@ function value(i){return round(homes[i][1]*s.houseIndex)}
 function equity(){return s.home?value(s.home.id)-s.home.loan:0}
 function net(){return s.cash+holdings()+equity()+salvage()+businessAssets()-(s.city?.hardship?.loan?600:0)}
 function salary(){return s.job<0?0:jobs[s.job][1]+s.raise}
-function salvage(){return s.shop?round(shops[s.shop.id][1]*.35):0}
+function salvage(){return s.shop?round(shops[s.shop.id][1]*.35)+resaleSites():0}
 function childAge(t){return Math.floor((s.t-t)/12)}
 function principal(){return s.home?.loan?Math.ceil(s.home.loan/s.home.left):0}
 function bills(){
@@ -282,7 +282,8 @@ function shopTick(){
   const shop=s.shop,[name,,base]=shops[shop.id];
   const accident=Math.random()<.08;
   const mode=modeOf(shop),bonus=mode===1?-.15:mode===2?(shop.rep>=35?.55:-.2):0;
-  const profit=round(base*(bonus-shopPressure()+.08*synergies()+((Math.random()-.5)*1.55+[.34,.66,-.11][s.market]+shop.rep/170-(accident?1.25:0))));
+  const original=round(base*(bonus-shopPressure()+.08*synergies()+((Math.random()-.5)*1.55+[.34,.66,-.11][s.market]+shop.rep/170-(accident?1.25:0))));
+  const profit=branchTick(original);
   bookIncome(shop,profit);shop.profit=profit;shop.total+=profit;
   pay(name+'经营',profit);
   shop.rep=clamp(shop.rep+(mode===1?6:mode===2?-16:-4));
@@ -338,6 +339,7 @@ function checkEnd(){
 function nextMonth(){
   if(s.arrival||inOpening()||s.ended||s.pending!==null)return true;
   if(s.city){offer();operationRows().forEach(account)}
+  const startingBalance=s.cash;
   resolveRent();
   const bill=bills(),total=forecast(),repay=principal();
   for(const [k,n] of bill)pay(k,n);
@@ -368,6 +370,7 @@ function nextMonth(){
       s.raise+=400;log('work','通过年度考核，月薪涨到 '+money(salary())+'。','work');
     }
   }
+  const socialChanges=s.city?circleTick():[];
   for(const p of s.contacts){
     if(s.t-p.seen>2)p.love=Math.max(0,p.love-(p.id===s.partner?4:1));
   }
@@ -390,9 +393,9 @@ function nextMonth(){
     pay('闲置物品转卖',n);log('wallet','清理旧物时卖出了 '+money(n)+'。','wallet');
   }else if(roll<(s.t<24?.38:.24)){
     s.pending=chooseEvent();
-    s.lastEvent=s.pending;stop=true;
+    s.lastEvent=s.pending;if(!smallErrand())stop=true;
   }
-  if(s.t===1&&s.pending===null){s.pending=chooseEvent();s.lastEvent=s.pending;stop=true}
+  if(s.t===1&&s.pending===null&&!s.city?.townLife?.errand){s.pending=chooseEvent();s.lastEvent=s.pending;if(!smallErrand())stop=true}
   const friend=pick(s.contacts.filter(p=>p.id!==s.partner&&p.love>=45));
   if(friend&&Math.random()<.13){
     const name=locals[friend.id][0];
@@ -404,10 +407,11 @@ function nextMonth(){
     }
     friend.seen=s.t;
   }
+  if(s.city){reportMonth(startingBalance,socialChanges);if(townLife().pairs.some(p=>p.invite===s.t))stop=true}
   if(s.cash<0){log('wallet','钱包透支，下月欠款利息 1%，可以去打零工。','work');stop=true}
   if(s.hp<=25||s.mood<=20){log('heart','状态不太好，注意休息。','rest');stop=true}
   s.ap=MAX_AP;
   checkEnd();
-  return stop||s.ended||!!s.news?.length;
+  return stop||!!s.shop?.team?.issue||s.ended||!!s.news?.length;
 }
 

@@ -12,18 +12,18 @@ function shopPage(){
       const msg='第一天营业，'+name+'开张了！';
       milestone('shop',msg);return doAction('shop',msg,-3,10)
     })).join('');
-  return businessLink()+box(row('<b>'+shops[shop.id][0]+'</b>','口碑 '+shop.rep+' / 100')+row('上月盈亏',amount(shop.profit))+row('累计经营收益',amount(shop.total)))+
+  return mainBtn('团队与分店',go('team'))+businessLink()+box(row('<b>'+shops[shop.id][0]+'</b>','口碑 '+shop.rep+' / 100')+row('上月盈亏',amount(shop.profit))+row('累计经营收益',amount(shop.total)))+
     shopStrategy()+
     choice('亲自招呼客人','口碑 +'+(10+Math.floor(s.skill/5))+' · 健康 −4',120,0,()=>{
       shop.rep=clamp(shop.rep+10+Math.floor(s.skill/5));return doAction('shop','记住了几位老顾客的名字，口碑升至 '+shop.rep+'。',-4,2)
     },s.hp<=4?'先休息':shop.rep>=100?'口碑已满':'')+
     choice('做街头推广','口碑 +25',90,600,()=>{
       account(operationRows()[0]).fees+=600;shop.rep=clamp(shop.rep+25);return doAction('shop','做了一场促销，口碑升至 '+shop.rep+'。')
-    },shop.rep>=100?'口碑已满':'')+opt('转让店铺','收回开店成本的 35%。',money(salvage()),go('sellShop'));
+    },shop.rep>=100?'口碑已满':'')+opt('转让店铺','包含全部分店，员工将离开。',money(salvage()),go('sellShop'));
 };
 panels.shop=shopPage;
 names.sellShop='转让店铺';
-panels.sellShop=()=>note('转让后停止营业，设备和装修一并转让。')+mainBtn('确认转让 · '+money(salvage()),()=>{
+panels.sellShop=()=>note('转让后总店和所有分店同时停止营业，员工解散。总店按原价 35%、分店按 45% 回收。')+mainBtn('确认转让 · '+money(salvage()),()=>{
   closeBook(s.shop,salvage());pay('转让店铺',salvage());s.shop=null;finish(doAction('shop','与店铺告别，收回部分投入。'))
 })+mini('继续经营',go('shop'));
 panels.house=()=>{

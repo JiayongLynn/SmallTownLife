@@ -124,6 +124,7 @@ function residentAt(id){
  return ['market','sea','books','store','pier','station','bar','bar'][(id+dayNo())%8]
 }
 function daily(){
+ routine();
  const c=s.city,day=dayNo();
  if(c.lensDay===day)invite(1,'lens',day*1440+21*60);
  c.people.forEach((p,i)=>{

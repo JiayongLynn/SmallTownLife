@@ -100,7 +100,7 @@ popup.addEventListener('click',e=>{
 function openPanel(id){
   if(id!=='stock')stopQuotes();
   popup.dataset.page=id;
-  mandatory=id==='news'||id==='event'||id==='end';
+  mandatory=id==='decision'||id==='news'||id==='event'||id==='end';
   counter=baseId;
   const heading=id==='chat'||id==='person'?sender(talking):names[id]||'';
   const art={event:'star',end:'book',new:'sprout',town:'pin'}[id]||id;

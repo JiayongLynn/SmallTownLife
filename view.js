@@ -17,6 +17,7 @@ function storyLink(){
 function resume(msg){
   if(inOpening()){if(msg)notify(msg);return}
   if(s.ended)openPanel('end');
+  else if(s.shop?.team?.issue)openPanel('decision');
   else if(s.news?.length)openPanel('news');
   else if(s.pending===null&&currentStory()&&s.t>=1&&s.plot.shown!==currentStory().key){s.plot.shown=currentStory().key;save();openPanel('story')}
   else if(s.pending!==null)openPanel('event');

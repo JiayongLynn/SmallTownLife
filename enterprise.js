@@ -188,7 +188,7 @@ function operatingPage(){
  const v=ventures(),ops=operationRows();
  let html=box(row('钱包',money(s.cash))+row('朋友分红累计',amount(v.dividends))+row('项目累计净收益',amount(v.profit||0))+row('供应企业',synergies()+' 家')+
  note('旧档从保留的流水起算。退出净盈亏含现金收益、费用及预计转让款，项目另计。'))+
- '<div class="flex">'+mini('入股与收购',go('wealth'))+mini('开店',go('shop'))+mini('股市',go('stock'))+'</div>';
+ '<div class="flex">'+mini('入股与收购',go('wealth'))+mini('团队与分店',go('team'))+mini('开店',go('shop'))+mini('股市',go('stock'))+'</div>';
  if(ops.length)html+=box(ops.map(r=>row(r[2]+(r[0]==='firm'?' '+ownership(r[1])+'%':''),amount(account(r).paid))).join('')+note('以上为累计分红或经营盈亏。')+mini('管理持股和门店',()=>popup.querySelector('#operations').scrollIntoView()));
  html+='<h3>本期商机</h3>'+projectCard()+'<h3 id="operations" style="scroll-margin-top:72px">我的生意</h3>';
  if(!ops.length)html+=note('开店、买下同行或投资朋友后，可在这里管理经营方式和股份。');
@@ -196,7 +196,7 @@ function operatingPage(){
   const [kind,x,name,base,sale,i]=r,b=account(r),firm=kind==='firm',plan=plans[kind];
   html+=box(row('<b>'+name+'</b>',plan[b.mode][0])+row('投入本金',b.unknown?'旧流水不全':money(b.cost))+
    row(firm?'上月分红':'上月经营',amount(x.last??x.profit??0))+row(firm?'累计分红':'累计经营',amount(b.paid))+
-   row('改造与推广',money(b.fees))+row('现在可卖',money(sale))+
+   row('改造、带教与分店净投入',money(b.fees))+row('现在可卖',money(sale))+
    row('退出净盈亏',b.unknown?'无法追溯':amount(b.paid+sale-b.fees-b.cost))+
    (firm?controlPanel(x,i,b):kind==='shop'?row('当前口碑',x.rep+'/100'):row('清盘警戒线',money(round(base*.45))))+
    '<h3>持续策略</h3>'+plan.map(([title,desc],k)=>opt(title,desc,k===b.mode?'执行中':'切换',()=>switchMode(x,k),k===b.mode)).join(''))
