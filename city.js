@@ -245,7 +245,7 @@ function registerCity(){
  panels.chat=conversation;panels.person=personPage;
  panels.phone=()=>{
   const apps=['work','wallet','business','team','digest','wealth','feed','stock','shop','house','family','town','save'];
-  return rescueLink()+'<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
+  return inboxBar()+rescueLink()+'<div class="phoneHead">'+clockText(now())+'　'+tinyDay()+' · '+sky()+'</div><div class="apps">'+apps.map(k=>btn(icon(k==='town'?'pin':k)+({work:'职业职校',wallet:'银行',town:'财经新闻',save:'存档'}[k]||names[k]),go(k),'mini')).join('')+'</div>'+mini('继续学习 · '+tracks[school().focus][0]+'系',go('campus'))+lookLinks()+mini('街头摆摊 · 我的货仓',go('stall'))+mini('晴海相册 · '+(s.city.photos?.length||0)+' 张',go('album'))+'<h3>消息</h3>'+chatList()+storyLink()
  };
  names.neighbors='街坊人生';panels.neighbors=neighborhood;
  panels.feed=()=>mini('街坊关系',go('circles'))+mainBtn('街坊人生 · 看看大家过得怎样',go('neighbors'))+(s.city.posts.map(p=>box('<div class="friend">'+face(p.id)+'<b>'+sender(p.id)+'</b><small>'+p.stamp+'</small></div><p>'+p.msg+'</p>'+

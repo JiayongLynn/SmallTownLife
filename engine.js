@@ -356,6 +356,7 @@ function nextMonth(){
   let stop=marketTick();
   if(s.city)stop=rentReview(['房租','短住旅店'].includes(bill[1][0]),bill[0][1]===-360)||stop;
   if(s.shop)stop=shopTick()||stop;
+  if(s.city)fairTick();
   stop=wealthTick()||stop;
   const bad=s.market===2,age=date().age;
   stats((s.city?s.city.energy>=50?2:0:s.ap>=2?2:0)-(s.job>=0?1:0)-(age>=60?2:0)-(s.cash<0?4:0), (s.city?s.city.energy>=80?2:0:s.ap>=4?2:0)-(s.job>=0?2:0)-(s.cash<0?6:0));

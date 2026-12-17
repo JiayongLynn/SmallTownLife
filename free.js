@@ -95,9 +95,10 @@ function restock(i,q){
   return true;
 }
 function weather(){return sky()}
-function offerNumbers(place,item,qty,price,help){
-  const [,fee,fit]=venues[place], [name,cost,usual]=goods[item];
-  const buy=Math.max(0,qty-stockLeft(item)),capital=fee+cost*buy;
+function offerNumbers(place,item,qty,price,help,mode=0){
+  const [,rent,fit]=venues[place], [name,cost,usual]=goods[item];
+  const plan=pitch(place,item,qty,price,mode),unit=price+plan.extra,fee=rent+plan.fee;
+  const buy=Math.max(0,qty-stockLeft(item)),capital=fee+cost*buy+plan.buy*goods[plan.side][1];
   const rain=['小雨','阵雨'].includes(weather());
   const m=streetMarket(),visits=m.visits[place+'-'+item]||0;
   const climate=rain?[1.32,.95,.58,.5,.8,.7,2.2,.35,.45,.25,.8,.8][item]:
@@ -105,35 +106,41 @@ function offerNumbers(place,item,qty,price,help){
   const crowd=place===m.place?1.4:place===m.closed?.5:1;
   const hot=item===m.item?1.5:1;
   const flow=[1,1.25,.68][s.market]*climate*crowd*hot*Math.max(.35,.8**visits);
-  const base=55*(goods[item][3]<2?1+recordFor(0).skill/500:1)*flow*fit[goods[item][3]]*(1+s.skill/240)*(help?1.35:1);
-  const demand=n=>round(base*Math.min(2,Math.pow(usual/n,1.9)));
+  const base=29*(goods[item][3]<2?1+recordFor(0).skill/500:1)*flow*fit[goods[item][3]]*(1+s.skill/240)*(help?1.35:1);
+  const demand=n=>round(base*Math.min(2,Math.pow(usual/n,2.35)));
   const rival=rivalAt(place,item);
-  function split(rate){
-    const customers=round(rate*demand(price));
-    if(!rival?.left)return [Math.min(qty,customers),0];
+  function split(rate,uncapped=false){
+    const customers=round(rate*demand(price)*plan.factor);
+    if(!rival?.left)return [uncapped?customers:Math.min(qty,customers),0];
     const theirs=round(rate*demand(rival.price));
     const share=price===rival.price ? .5 : price<rival.price ? .2 : .8;
     const taken=Math.min(rival.left,round(Math.min(customers,theirs)*share));
-    const ours=Math.min(qty,customers-taken);
+    const ours=uncapped?customers-taken:Math.min(qty,customers-taken);
     return [ours,Math.min(rival.left,Math.max(taken,theirs-ours))];
   }
   const sold=rate=>split(rate)[0];
-  const net=n=>n*price-capital-(help?Math.floor(n*price*.15):0);
-  return {name,fee,cost,usual,capital,sold,net,buy,split};
+  const net=n=>n*unit-capital-(help?Math.floor(n*unit*.15):0);
+  return {item,name,fee,cost,usual,capital,sold,net,buy,split,unit,mode,plan};
 }
-function sellBatch(place,item,qty,price,friend,rate=.48+Math.random()*1.04){
+function sellBatch(place,item,qty,price,friend,rate=undefined,mode=0){
   const f=s.contacts.find(x=>x.id===friend);
   if(![place,item,qty,price].every(Number.isSafeInteger)||!venues[place]||!goods[item]||qty<1||qty>250||price<1||price>80||s.hp<=5)return;
-  const o=offerNumbers(place,item,qty,price,!!f);
-  if(!spend(180,o.capital))return;
-  const sold=o.sold(rate),revenue=sold*price,profit=o.net(sold);
+  const o=offerNumbers(place,item,qty,price,!!f,mode);
+  const conditions=streetRisk(place);
+  if((conditions.checked&&!conditions.event)||!spend(180,o.capital))return;
+  rate??=conditions.mult*(.35+Math.random()*1.15);
+  const sold=o.sold(rate),revenue=sold*o.unit,profit=o.net(sold);
   pay('出摊进货及摊租',-o.capital);pay('摆摊营业额',revenue);
   if(f){pay('搭档分成',-Math.floor(revenue*.15));connect(friend,8)}
   const rival=rivalAt(place,item),otherSold=o.split(rate)[1];
+  o.wanted=o.split(rate,true)[0];
   if(rival)rival.left-=otherSold;
   addCrates(item,o.buy,o.buy*o.cost);
   if(sold){gainField(2);if(goods[item][3]<2)gainField(0)}
-  const margin=revenue-Math.floor(f?revenue*.15:0)-o.fee-useCrates(item,sold);
+  const side=o.plan.side;
+  if(o.plan.buy)addCrates(side,o.plan.buy,o.plan.buy*goods[side][1]);
+  const waste=spoiled(item,qty,sold),sideWaste=o.plan.bundle?spoiled(side,qty,sold):0;
+  const margin=revenue-Math.floor(f?revenue*.15:0)-o.fee-useCrates(item,sold+waste)-(o.plan.bundle?useCrates(side,sold+sideWaste):0);
   const remaining=stockLeft(item);
   delete s.stallDraft;
   const key=place+'-'+item,m=streetMarket();
@@ -143,7 +150,7 @@ function sellBatch(place,item,qty,price,friend,rate=.48+Math.random()*1.04){
   const msg='在'+venues[place][0]+'卖了 '+sold+' 份'+o.name+'，净'+(margin<0?'亏':'赚')+money(Math.abs(margin))+'。';
   log('shop',msg,'stall');
   if(margin>0)milestone('shop','第一次靠摆摊赚钱。','street');
-  s.lastStall={place,item,qty,price,sold,revenue,profit,margin,remaining,otherSold,fee:o.fee,capital:o.capital,share:revenue-profit-o.capital,friend};
+  s.lastStall={mode,review:conditions.detail+'。'+(waste+sideWaste?'餐饮损耗 '+(waste+sideWaste)+' 份。':'')+stallReview(place,item,o,sold,margin),place,item,qty,price,sold,revenue,profit,margin,remaining,otherSold,fee:o.fee,capital:o.capital,share:revenue-profit-o.capital,friend};
   checkEnd();
   return s.lastStall;
 }
@@ -164,7 +171,7 @@ function registerFree(){
   const field=(label,html)=>'<label>'+label+html+'</label>';
   panels.stall=()=>{
     const prev=s.stallDraft||s.lastStall||{};
-    return note(weather()+' · 经济'+weatherNames[s.market]+' · 可用 '+money(s.cash)+' · '+clockText(now()))+
+    return mini('市集承包 · 招商与供货',go('fair'))+note(weather()+' · 经济'+weatherNames[s.market]+' · 可用 '+money(s.cash)+' · '+clockText(now()))+
     (s.plot?.route?opt('末班船 · 每月送餐','交 20 份饭团，收 ¥240。',s.plot.sent===s.t?'本月已送':stockLeft(1)<20?'库存不足':'交货',()=>{
       useCrates(1,20);s.plot.sent=s.t;pay('末班船送餐',240);render();openPanel('stall');notify('苏禾已签收，收到 ¥240');
     },s.plot.sent===s.t||stockLeft(1)<20):'')+
@@ -174,24 +181,25 @@ function registerFree(){
     field('卖什么',select('goods',goods.map(([name,cost],i)=>[name+' · 成本 '+money(cost),i]),prev.item??0))+
     '<div class="flex">'+field('数量（份）','<input id="batch" type="number" min="1" max="250" value="'+(prev.qty||30)+'">')+
     field('每份售价（元）','<input id="price" type="number" min="1" max="80" value="'+(prev.price||10)+'">')+'</div>'+
-    field('和谁一起',select('helper',[['独自出摊',-1],...s.contacts.map(p=>[locals[p.id][0]+' · 分营业额 15%',p.id])],prev.friend??-1))+'</div>'+
+    field('经营策略',select('pitchMode',[['常规销售',0],['薄利走量 · 需八五折',1],['套餐搭售',2],['推广拉客',3]],prev.mode||0))+field('和谁一起',select('helper',[['独自出摊',-1],...s.contacts.map(p=>[locals[p.id][0]+' · 分营业额 15%',p.id])],prev.friend??-1))+'</div>'+
     '<section id="competition"><div id="rivalInfo"></div><div class="flex">'+
     btn('低他 ¥1',()=>rivalAction('cut'),'mini bid')+btn('照标价喊',()=>rivalAction('match'),'mini bid')+btn('提价 ¥2',()=>rivalAction('raise'),'mini bid')+
     '</div>'+btn('包下余货',()=>rivalAction('buy'),'mini take')+'</section>'+
-    '<div class="box" id="preview"  aria-live="polite"></div>'+mainBtn('出摊 · 3 小时',()=>{
-      const x=sellBatch(...stallValues());
+    btn('先去踩点',scoutStreet,'mini scout')+
+    '<div class="box" id="preview"   aria-live="polite"></div>'+mainBtn('出摊 · 3 小时',()=>{
+      const x=sellBatch(...stallValues(),undefined,Number($('pitchMode').value));
       if(x){s.city.place=['market','station','sea','books','store','market','sea','pier'][x.place];finish();if(!popup.open)openPanel('receipt')}
     })+btn('只进货',()=>{
       const [place,i,q,price,friend]=stallValues();
-      if(restock(i,q)){s.stallDraft={place,item:i,qty:q,price,friend};render();openPanel('stall');notify(goods[i][0]+'入库 '+q+' 份')}
-    },'mini purchase')+note('出摊消耗 5 健康，能力 +1。定价越高，顾客越少。优先用库存，不足自动补货。卖剩的原料和商品可跨月保存。只进货按填写数量额外购入，不耗时间。朋友帮忙能多招揽 35% 的顾客，好感 +8。')+
+      if(restock(i,q)){s.stallDraft={place,item:i,qty:q,price,friend,mode:Number($('pitchMode').value)};render();openPanel('stall');notify(goods[i][0]+'入库 '+q+' 份')}
+    },'mini purchase')+note('出摊消耗 5 健康，能力 +1。定价越高，顾客越少。优先用库存，不足自动补货。未损耗的余货可跨月保存。只进货按填写数量额外购入，不耗时间。朋友帮忙能多招揽 35% 的顾客，好感 +8。')+
     mini('去其他地方',go('roam'))
   };
   panels.receipt=()=>{
     const x=s.lastStall;
     return box(row('本次利润',amount(x.margin))+row('现金变动',amount(x.profit))+row(goods[x.item][0]+' · 售出',x.sold+' / '+x.qty+' 份')+
       row('进货和摊租',amount(-x.capital))+row('营业额',amount(x.revenue))+(x.friend>=0?row('朋友分成',amount(-x.share)):'')+row('钱包余额',money(s.cash)))+
-      (x.otherSold?note('同行卖出 '+x.otherSold+' 份，还剩 '+rivalAt(x.place,x.item).left+' 份。'):'')+
+      note(x.review||'')+(x.otherSold?note('同行卖出 '+x.otherSold+' 份，还剩 '+(rivalAt(x.place,x.item)?.left||0)+' 份。'):'')+
       note('余货已收好，仓库里还有 '+x.remaining+' 份'+goods[x.item][0]+'。')+envelope()+
       mainBtn('再摆一次',go('stall'))+mini('回到小镇',closePanel)
   }
@@ -208,7 +216,7 @@ function rivalAction(action){
     price=action==='cut'?r.price-1:action==='raise'?Math.min(80,Math.max(p,r.price)+2):p;
     if(!bid(v,i,price))return;
   }
-  s.stallDraft={place:v,item:i,qty:action==='buy'?Math.min(250,stockLeft(i)):q,price,friend:f};
+  s.stallDraft={place:v,item:i,qty:action==='buy'?Math.min(250,stockLeft(i)):q,price,friend:f,mode:Number($('pitchMode').value)};
   const scroll=popup.scrollTop;
   render();openPanel('stall');
   if(action==='buy'){
@@ -258,14 +266,17 @@ function previewStall(event){
   if(!Number.isInteger(q)||!Number.isInteger(p)||q<1||q>250||p<1||p>80){
     $('preview').textContent='进货 1 至 250 份，售价 1 至 80 元，请填写整数。';return
   }
-  const a=offerNumbers(v,i,q,p,f>=0);
+  const a=offerNumbers(v,i,q,p,f>=0,Number($('pitchMode').value));
   const cost=inventoryCost(i)+a.buy*a.cost;
-  const margin=n=>a.net(n)+a.buy*a.cost-round(cost*n/(stockLeft(i)+a.buy));
-  const lock=v===0&&hour()>=1&&hour()<17?'夜市 17:00 开张':reason(180,a.capital)||(s.hp<=5?'先休息':'');
-  $('preview').innerHTML=note(venues[v][3]+' · 同地同款本月已摆 '+(streetMarket().visits[v+'-'+i]||0)+' 次，重复出摊客流会减少。')+row('用库存 '+(q-a.buy)+' · 补货 '+a.buy+' · 含摊租',money(a.capital))+row('常见售价',money(a.usual))+
-    row('预计卖出',a.sold(.48)+' 至 '+a.sold(1.52)+' 份')+
-    row('预计利润',amount(margin(a.sold(.48)))+' 至 '+amount(margin(a.sold(1.52))))+
-    row('预计现金变化',amount(a.net(a.sold(.48)))+' 至 '+amount(a.net(a.sold(1.52))))+
+  const side=a.plan.side,sideCost=a.plan.buy*goods[side][1];
+  const margin=n=>a.net(n)+a.buy*a.cost+sideCost-round(cost*(n+spoiled(i,q,n))/(stockLeft(i)+a.buy))-(a.plan.bundle?round((inventoryCost(side)+sideCost)*(n+spoiled(side,q,n))/(stockLeft(side)+a.plan.buy)):0);
+  const r=streetRisk(v);
+  const lock=r.checked&&!r.event?'这里今天封场，换个地点吧':v===0&&hour()>=1&&hour()<17?'夜市 17:00 开张':reason(180,a.capital)||(s.hp<=5?'先休息':'');
+  const middle=a.sold(.925*(r.checked?r.mult:1));
+  $('preview').innerHTML=riskNote(v,a)+previewPitch(a)+row('中等客流试算 · '+middle+' 份',amount(margin(middle)))+note(venues[v][3]+' · 同地同款本月已摆 '+(streetMarket().visits[v+'-'+i]||0)+' 次，重复出摊客流会减少。')+row('用库存 '+(q-a.buy)+' · 补货 '+a.buy+' · 含摊租',money(a.capital))+row('常见售价',money(a.usual))+
+    row('销量范围',a.sold(r.low)+' 至 '+a.sold(r.high)+' 份')+
+    row('低 / 高客流利润',amount(margin(a.sold(r.low)))+' 至 '+amount(margin(a.sold(r.high))))+
+    row('预计现金变化',amount(a.net(a.sold(r.low)))+' 至 '+amount(a.net(a.sold(r.high))))+
     (lock?'<span class="red">'+lock+'</span>':'');
   button.disabled=!!lock;
 }
